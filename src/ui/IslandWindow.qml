@@ -9,24 +9,24 @@ Window {
     // zwlr_layer_surface_v1 configure/ack resize roundtrips per animation frame.
     width: 920
     height: 480
-    y: 0
     visible: false
     color: "transparent"
     flags: Qt.FramelessWindowHint
 
     readonly property bool hasLayer: typeof layerController !== "undefined" && layerController !== null
     property real lastToggleTime: 0
+    property real slideY: 0
 
     onVisibleChanged: {
         if (visible) {
-            if (root.hasLayer && root.y >= 0) {
+            if (root.hasLayer && root.slideY >= 0) {
                 layerController.setClickThrough(false)
             }
             pillContainer.syncMask()
         }
     }
 
-    onYChanged: {
+    onSlideYChanged: {
         if (!showAnimation.running && !hideAnimation.running) {
             pillContainer.syncMask()
         }
@@ -35,7 +35,7 @@ Window {
     NumberAnimation {
         id: showAnimation
         target: root
-        property: "y"
+        property: "slideY"
         to: 0
         duration: 300
         easing.type: Easing.OutCubic
@@ -57,7 +57,7 @@ Window {
     NumberAnimation {
         id: hideAnimation
         target: root
-        property: "y"
+        property: "slideY"
         to: -root.height
         duration: 250
         easing.type: Easing.InCubic
@@ -79,7 +79,7 @@ Window {
     }
 
     function showWindow() {
-        if (root.y < 0 || hideAnimation.running) {
+        if (root.slideY < 0 || hideAnimation.running) {
             hideAnimation.stop()
             showAnimation.start()
         }
@@ -92,7 +92,7 @@ Window {
         }
         lastToggleTime = now
 
-        if (root.y >= 0 || showAnimation.running) {
+        if (root.slideY >= 0 || showAnimation.running) {
             showAnimation.stop()
             hideAnimation.start()
         } else {
@@ -161,7 +161,7 @@ Window {
         width: parent.width
         height: parent.height
         x: 0
-        y: root.hasLayer ? root.y : 0
+        y: root.hasLayer ? root.slideY : 0
 
         RectangularShadow {
             id: pillShadow
@@ -226,11 +226,11 @@ Window {
 
             function syncMask() {
                 if (root.hasLayer) {
-                    if (root.y <= -root.height) {
+                    if (root.slideY <= -root.height) {
                         layerController.updateInputRegion(Qt.rect(0, 0, 0, 0), 0)
                         return
                     }
-                    const curY = pillContainer.y + (root.hasLayer ? root.y : 0)
+                    const curY = pillContainer.y + (root.hasLayer ? root.slideY : 0)
                     if (curY + pillContainer.height <= 0) {
                         layerController.updateInputRegion(Qt.rect(0, 0, 0, 0), 0)
                         return
