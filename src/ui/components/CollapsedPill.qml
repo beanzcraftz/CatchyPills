@@ -3,8 +3,9 @@ import QtQuick.Controls
 
 Item {
     id: root
-    implicitWidth: Math.max(320, Math.ceil(pillRow.implicitWidth) + 28)
-    implicitHeight: 36
+    readonly property bool showSongRow: showNowPlaying && !alarmActive && !recordingActive
+    implicitWidth: Math.max(320, Math.ceil(pillColumn.implicitWidth) + 28)
+    implicitHeight: showSongRow ? 56 : 36
 
     property bool recordingActive: false
     property bool daemonOnline: true
@@ -102,10 +103,15 @@ Item {
         }
     }
 
-    Row {
-        id: pillRow
+    Column {
+        id: pillColumn
         anchors.centerIn: parent
-        spacing: 8
+        spacing: 3
+
+        Row {
+            id: pillRow
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 8
 
         Image {
             id: pillLogo
@@ -367,22 +373,15 @@ Item {
                 }
             }
         }
-
-        Rectangle {
-            visible: root.showNowPlaying && !root.alarmActive && !root.recordingActive
-            anchors.verticalCenter: parent.verticalCenter
-            width: 1
-            height: 14
-            color: Qt.rgba(1, 1, 1, 0.14)
         }
 
-        // Current song / media track readout
+        // Current song / media track readout underneath the main pill row
         Item {
             id: nowPlayingCluster
-            visible: root.showNowPlaying && !root.alarmActive && !root.recordingActive
-            anchors.verticalCenter: parent.verticalCenter
+            visible: root.showSongRow
+            anchors.horizontalCenter: parent.horizontalCenter
             implicitWidth: nowPlayingRow.implicitWidth
-            implicitHeight: 24
+            implicitHeight: 16
 
             HoverHandler { id: nowPlayingHover }
 
@@ -398,18 +397,18 @@ Item {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     color: root.isPlaying ? "#00e5a3" : "#94a3b8"
-                    font.pixelSize: 11
+                    font.pixelSize: 10
                     text: root.isPlaying ? "🎵" : "⏸"
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    color: root.isPlaying ? "#f8fafc" : "#94a3b8"
-                    font.pixelSize: 11
+                    color: root.isPlaying ? "#e2e8f0" : "#94a3b8"
+                    font.pixelSize: 10
                     font.weight: Font.Medium
                     maximumLineCount: 1
                     elide: Text.ElideRight
-                    width: Math.min(implicitWidth, 190)
+                    width: Math.min(implicitWidth, 276)
                     text: root.nowPlayingText
                 }
             }

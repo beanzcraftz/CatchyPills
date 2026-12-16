@@ -195,7 +195,7 @@ Window {
             x: collapsedX
             y: collapsedY
             width: collapsedHud.implicitWidth
-            height: 36
+            height: collapsedHud.implicitHeight
             topLeftRadius: detachedFromTop ? 16 : 0
             topRightRadius: detachedFromTop ? 16 : 0
             bottomLeftRadius: 16
@@ -300,7 +300,7 @@ Window {
                         pillContainer.x: pillContainer.collapsedX
                         pillContainer.y: pillContainer.collapsedY
                         pillContainer.width: collapsedHud.implicitWidth
-                        pillContainer.height: 36
+                        pillContainer.height: collapsedHud.implicitHeight
                         pillContainer.topLeftRadius: pillContainer.detachedFromTop ? 16 : 0
                         pillContainer.topRightRadius: pillContainer.detachedFromTop ? 16 : 0
                         pillContainer.bottomLeftRadius: 16
