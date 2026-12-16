@@ -5,8 +5,9 @@ Item {
     id: root
     readonly property bool showSongRow: showNowPlaying && !alarmActive && !recordingActive
     implicitWidth: Math.max(320, Math.ceil(pillColumn.implicitWidth) + 28)
-    implicitHeight: showSongRow ? 56 : 36
+    implicitHeight: Math.max(36, Math.ceil(pillColumn.implicitHeight) + 14)
 
+    property date currentDateTime: new Date()
     property bool recordingActive: false
     property bool daemonOnline: true
     property bool externalDragActive: false
@@ -37,6 +38,13 @@ Item {
     signal clicked()
     signal snoozeAlarmRequested()
     signal dismissAlarmRequested()
+
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: root.currentDateTime = new Date()
+    }
 
     TapHandler {
         acceptedButtons: Qt.LeftButton
@@ -411,6 +419,31 @@ Item {
                     width: Math.min(implicitWidth, 276)
                     text: root.nowPlayingText
                 }
+            }
+        }
+
+        // 24-hour clock (HH:mm) and date (ddd, MMM dd) underneath song title
+        Column {
+            id: clockCluster
+            visible: !root.alarmActive && !root.recordingActive
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 0
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                color: "#f8fafc"
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                font.family: "monospace"
+                text: Qt.formatTime(root.currentDateTime, "HH:mm")
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                color: "#94a3b8"
+                font.pixelSize: 10
+                font.weight: Font.Medium
+                text: Qt.formatDate(root.currentDateTime, "ddd, MMM dd")
             }
         }
     }
