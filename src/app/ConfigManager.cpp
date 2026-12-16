@@ -46,7 +46,7 @@ ConfigManager::ConfigManager(QObject *parent)
     m_collapseDelayMs = std::clamp(
         m_settings.value(QStringLiteral("Display/collapseDelayMs"), 220).toInt(), 100, 1000);
     m_autoHideFullscreen =
-        m_settings.value(QStringLiteral("Display/autoHideFullscreen"), true).toBool();
+        m_settings.value(QStringLiteral("Display/autoHideFullscreen"), false).toBool();
 
     m_clipboardPaused =
         m_settings.value(QStringLiteral("Clipboard/paused"), false).toBool();
@@ -605,17 +605,18 @@ void ConfigManager::setStartWithSystem(bool enabled)
 
 QString ConfigManager::detectDefaultUltrawideMonitor() const
 {
-    QScreen *widest = QGuiApplication::primaryScreen();
-    int maxWidth = widest ? widest->geometry().width() : 0;
+    if (QScreen *primary = QGuiApplication::primaryScreen()) {
+        return primary->name();
+    }
+
+    QScreen *widest = nullptr;
+    int maxWidth = 0;
 
     for (QScreen *screen : QGuiApplication::screens()) {
         if (!screen) {
             continue;
         }
         const QSize geo = screen->geometry().size();
-        if (geo.width() == 3840 && geo.height() == 1080) {
-            return screen->name();
-        }
         if (geo.width() > maxWidth) {
             maxWidth = geo.width();
             widest = screen;

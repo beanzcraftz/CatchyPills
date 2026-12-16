@@ -24,7 +24,10 @@
 #include <QDBusPendingReply>
 #include <QDBusServiceWatcher>
 #include <QDesktopServices>
+#include <QGuiApplication>
 #include <QIcon>
+#include <QLocalServer>
+#include <QLocalSocket>
 #include <QMenu>
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
@@ -35,6 +38,7 @@
 #include <QQmlContext>
 #include <QQmlNetworkAccessManagerFactory>
 #include <QQuickWindow>
+#include <QScreen>
 #include <QSystemTrayIcon>
 #include <QTimer>
 #include <QUrl>
@@ -123,8 +127,9 @@ Application::~Application()
     delete m_trayMenu;
 }
 
-bool Application::initialize()
+bool Application::initialize(const QString &ipcServerName)
 {
+    setupSingleInstanceServer(ipcServerName);
     m_configManager = new ConfigManager(this);
     m_imageProvider = new capture::CaptureImageProvider();
     m_daemonClient = new core::DaemonClient(this);
@@ -229,12 +234,23 @@ bool Application::initialize()
 
     m_islandLayer->setWindow(m_islandWindow);
 
-    // 2. Preload fullscreen 3840x1080 CaptureOverlay on LayerOverlay.
+    QScreen *preferredScreen = QGuiApplication::primaryScreen();
+    const QString targetMonitor = m_configManager->targetMonitor();
+    if (!targetMonitor.isEmpty()) {
+        for (QScreen *screen : QGuiApplication::screens()) {
+            if (screen && screen->name() == targetMonitor) {
+                preferredScreen = screen;
+                break;
+            }
+        }
+    }
+
+    // 2. Preload fullscreen CaptureOverlay on LayerOverlay.
     m_engine->loadFromModule("CatchyPills", "CaptureOverlay");
     if (m_engine->rootObjects().size() >= 2) {
         if (auto *overlayWindow = qobject_cast<QQuickWindow *>(m_engine->rootObjects().at(1))) {
             m_overlayLayer->setWindow(overlayWindow);
-            m_overlayLayer->attachAsFullscreenOverlay();
+            m_overlayLayer->attachAsFullscreenOverlay(preferredScreen);
             connect(m_captureCoordinator,
                     &capture::CaptureCoordinator::regionOverlayRequested,
                     overlayWindow,
@@ -272,8 +288,8 @@ bool Application::initialize()
                 }
             });
 
-    // Bind zwlr_layer_shell_v1 and saved ultrawide placement before mapping the surface.
-    m_islandLayer->attachToLayerShell();
+    // Bind zwlr_layer_shell_v1 and saved placement before mapping the surface.
+    m_islandLayer->attachToLayerShell(preferredScreen);
     applyDisplaySettings();
     m_islandWindow->show();
 
@@ -408,6 +424,31 @@ void Application::setupTrayIcon()
         }
     });
     m_trayIcon->show();
+}
+
+void Application::setupSingleInstanceServer(const QString &serverName)
+{
+    if (serverName.isEmpty()) {
+        return;
+    }
+
+    QLocalServer::removeServer(serverName);
+    m_instanceServer = new QLocalServer(this);
+    if (!m_instanceServer->listen(serverName)) {
+        qWarning("Failed to start single-instance IPC server '%s': %s",
+                 qPrintable(serverName),
+                 qPrintable(m_instanceServer->errorString()));
+        return;
+    }
+
+    connect(m_instanceServer, &QLocalServer::newConnection, this, [this]() {
+        while (QLocalSocket *client = m_instanceServer->nextPendingConnection()) {
+            connect(client, &QLocalSocket::disconnected, client, &QObject::deleteLater);
+            client->readAll();
+            client->disconnectFromServer();
+            Q_EMIT showRequested();
+        }
+    });
 }
 
 void Application::setupDaemonWatcher()

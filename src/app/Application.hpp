@@ -5,6 +5,7 @@
 
 class QAction;
 class QDBusServiceWatcher;
+class QLocalServer;
 class QMenu;
 class QQmlApplicationEngine;
 class QQuickWindow;
@@ -82,7 +83,7 @@ public:
     explicit Application(QObject *parent = nullptr);
     ~Application() override;
 
-    bool initialize();
+    bool initialize(const QString &ipcServerName = QString());
 
     bool isDaemonOnline() const noexcept { return m_daemonOnline; }
     QString daemonStatusText() const;
@@ -96,6 +97,7 @@ public:
 Q_SIGNALS:
     void daemonOnlineChanged(bool online);
     void toggleVisibility();
+    void showRequested();
 
 private Q_SLOTS:
     void onDaemonRegistered(const QString &serviceName);
@@ -104,6 +106,7 @@ private Q_SLOTS:
     void applyDisplaySettings();
 
 private:
+    void setupSingleInstanceServer(const QString &serverName);
     void setupDaemonWatcher();
     void setupTrayIcon();
     void syncDaemonPreferences();
@@ -138,6 +141,7 @@ private:
     QAction *m_pauseClipboardAction{nullptr};
 
     QDBusServiceWatcher *m_daemonWatcher{nullptr};
+    QLocalServer *m_instanceServer{nullptr};
     QTimer *m_reconnectTimer{nullptr};
     int m_probeIntervalMs{3000};
     bool m_daemonOnline{false};

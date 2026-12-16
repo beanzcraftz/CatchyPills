@@ -9,7 +9,7 @@ Window {
     // zwlr_layer_surface_v1 configure/ack resize roundtrips per animation frame.
     width: 920
     height: 480
-    y: -height
+    y: 0
     visible: false
     color: "transparent"
     flags: Qt.FramelessWindowHint
@@ -19,6 +19,9 @@ Window {
 
     onVisibleChanged: {
         if (visible) {
+            if (root.hasLayer && root.y >= 0) {
+                layerController.setClickThrough(false)
+            }
             pillContainer.syncMask()
         }
     }
@@ -48,7 +51,6 @@ Window {
                 layerController.setClickThrough(false)
             }
             pillContainer.syncMask()
-            idleTimer.restart()
         }
     }
 
@@ -60,7 +62,6 @@ Window {
         duration: 250
         easing.type: Easing.InCubic
         onStarted: {
-            idleTimer.stop()
             if (root.hasLayer) {
                 layerController.dragActive = true
             }
@@ -77,17 +78,10 @@ Window {
         }
     }
 
-    Timer {
-        id: idleTimer
-        interval: 5000
-        running: false
-        repeat: false
-        onTriggered: {
-            if (pillContainer.state === "expanded" || dashboard.searchInputFocused || dashboard.weatherPopupOpen) {
-                idleTimer.restart()
-                return
-            }
-            hideAnimation.start()
+    function showWindow() {
+        if (root.y < 0 || hideAnimation.running) {
+            hideAnimation.stop()
+            showAnimation.start()
         }
     }
 
@@ -100,7 +94,6 @@ Window {
 
         if (root.y >= 0 || showAnimation.running) {
             showAnimation.stop()
-            idleTimer.stop()
             hideAnimation.start()
         } else {
             hideAnimation.stop()
@@ -112,6 +105,9 @@ Window {
         target: appController
         function onToggleVisibility() {
             root.toggleWindow()
+        }
+        function onShowRequested() {
+            root.showWindow()
         }
     }
 
@@ -251,9 +247,6 @@ Window {
             HoverHandler {
                 id: islandHover
                 onHoveredChanged: {
-                    if (root.y >= 0) {
-                        idleTimer.restart()
-                    }
                     if (hovered) {
                         collapseDelay.stop()
                         if (!collapsedHud.repositioning && pillContainer.state !== "expanded") {
@@ -264,11 +257,6 @@ Window {
                         if (!collapsedHud.repositioning) {
                             collapseDelay.restart()
                         }
-                    }
-                }
-                onPointChanged: {
-                    if (root.y >= 0) {
-                        idleTimer.restart()
                     }
                 }
             }
