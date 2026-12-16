@@ -185,7 +185,8 @@ Window {
             onStateChanged: if (state === "collapsed") dashboard.closePopups()
 
             readonly property int expandedWidth: configManager.enableWorklog ? 880 : 840
-            readonly property int collapsedX: root.hasLayer ? layerController.pillCanvasX : 300
+            readonly property int baseCollapsedX: root.hasLayer ? layerController.pillCanvasX : 300
+            readonly property int collapsedX: Math.max(0, Math.min(baseCollapsedX - Math.round((collapsedHud.implicitWidth - 320) / 2), root.width - collapsedHud.implicitWidth))
             readonly property int collapsedY: root.hasLayer ? layerController.pillCanvasY : 0
             readonly property int expandedX: Math.max(0, Math.min(collapsedX - Math.round((expandedWidth - collapsedHud.implicitWidth) / 2), root.width - expandedWidth))
             readonly property int expandedY: Math.min(collapsedY, root.height - 430)

@@ -64,6 +64,12 @@ ConfigManager::ConfigManager(QObject *parent)
     m_weatherLongitude = std::clamp(
         m_settings.value(QStringLiteral("Weather/longitude"), 152.96).toDouble(), -180.0, 180.0);
 
+    m_enableMedia = m_settings.value(QStringLiteral("Tabs/enableMedia"), true).toBool();
+    m_enableSearch = m_settings.value(QStringLiteral("Tabs/enableSearch"), true).toBool();
+    m_enableNotes = m_settings.value(QStringLiteral("Tabs/enableNotes"), true).toBool();
+    m_enableCapture = m_settings.value(QStringLiteral("Tabs/enableCapture"), true).toBool();
+    m_enableCameras = m_settings.value(QStringLiteral("Tabs/enableCameras"), true).toBool();
+
     m_enableITSM = loadBoolFeatureFlag(
         QStringLiteral("Integrations/enableITSM"),
         {QStringLiteral("ENABLE_ITSM"), QStringLiteral("CATCHYPILLS_ENABLE_ITSM")});
@@ -282,6 +288,46 @@ void ConfigManager::setWeatherLongitude(double longitude)
     m_settings.sync();
     Q_EMIT weatherLongitudeChanged(m_weatherLongitude);
     Q_EMIT weatherCoordinatesChanged(m_weatherLatitude, m_weatherLongitude);
+}
+
+void ConfigManager::setBoolSetting(
+    bool &member,
+    bool enabled,
+    const QString &settingsKey,
+    void (ConfigManager::*signal)(bool))
+{
+    if (member == enabled) {
+        return;
+    }
+    member = enabled;
+    m_settings.setValue(settingsKey, member);
+    m_settings.sync();
+    Q_EMIT (this->*signal)(member);
+}
+
+void ConfigManager::setEnableMedia(bool enabled)
+{
+    setBoolSetting(m_enableMedia, enabled, QStringLiteral("Tabs/enableMedia"), &ConfigManager::enableMediaChanged);
+}
+
+void ConfigManager::setEnableSearch(bool enabled)
+{
+    setBoolSetting(m_enableSearch, enabled, QStringLiteral("Tabs/enableSearch"), &ConfigManager::enableSearchChanged);
+}
+
+void ConfigManager::setEnableNotes(bool enabled)
+{
+    setBoolSetting(m_enableNotes, enabled, QStringLiteral("Tabs/enableNotes"), &ConfigManager::enableNotesChanged);
+}
+
+void ConfigManager::setEnableCapture(bool enabled)
+{
+    setBoolSetting(m_enableCapture, enabled, QStringLiteral("Tabs/enableCapture"), &ConfigManager::enableCaptureChanged);
+}
+
+void ConfigManager::setEnableCameras(bool enabled)
+{
+    setBoolSetting(m_enableCameras, enabled, QStringLiteral("Tabs/enableCameras"), &ConfigManager::enableCamerasChanged);
 }
 
 void ConfigManager::setEnableITSM(bool enabled)

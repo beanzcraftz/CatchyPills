@@ -235,6 +235,76 @@ Window {
             }
 
             // -----------------------------------------------------------------
+            // Dashboard Tabs Visibility
+            // -----------------------------------------------------------------
+            GroupBox {
+                title: "Dashboard Tabs"
+                Layout.fillWidth: true
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: 6
+
+                    Label {
+                        Layout.fillWidth: true
+                        color: "#94a3b8"
+                        font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                        text: "Choose which tabs appear in the expanded Dynamic Island."
+                    }
+
+                    Switch {
+                        Layout.fillWidth: true
+                        text: "Media (Spotify & MPRIS2)"
+                        checked: configManager.enableMedia
+                        onToggled: configManager.enableMedia = checked
+                    }
+
+                    Switch {
+                        Layout.fillWidth: true
+                        text: "Search (Files & Web)"
+                        checked: configManager.enableSearch
+                        onToggled: configManager.enableSearch = checked
+                    }
+
+                    Switch {
+                        Layout.fillWidth: true
+                        text: "Notes (Quick To-Do)"
+                        checked: configManager.enableNotes
+                        onToggled: configManager.enableNotes = checked
+                    }
+
+                    Switch {
+                        Layout.fillWidth: true
+                        text: "ITSM (ServiceNow Prompt Generator)"
+                        checked: configManager.enableITSM
+                        onToggled: configManager.enableITSM = checked
+                    }
+
+                    Switch {
+                        Layout.fillWidth: true
+                        text: "Capture (OmniShot & Recording)"
+                        checked: configManager.enableCapture
+                        onToggled: configManager.enableCapture = checked
+                    }
+
+                    Switch {
+                        Layout.fillWidth: true
+                        text: "IoT (Home Assistant & Devices)"
+                        checked: configManager.enableIoT
+                        onToggled: configManager.enableIoT = checked
+                    }
+
+                    Switch {
+                        Layout.fillWidth: true
+                        text: "Cameras (Acreage Live Feeds)"
+                        checked: configManager.enableCameras
+                        onToggled: configManager.enableCameras = checked
+                    }
+                }
+            }
+
+            // -----------------------------------------------------------------
             // 2. Clipboard
             // -----------------------------------------------------------------
             GroupBox {

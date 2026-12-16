@@ -15,18 +15,45 @@ Item {
     readonly property bool searchInputFocused: searchPaletteView.inputFocused || notesView.inputFocused || itsmView.inputFocused
     readonly property bool weatherPopupOpen: forecastPopup.opened
 
+    function isTabEnabled(index) {
+        switch (index) {
+        case 0: return configManager.enableMedia
+        case 1: return configManager.enableSearch
+        case 2: return configManager.enableNotes
+        case 3: return configManager.enableITSM
+        case 4: return configManager.enableCapture
+        case 5: return configManager.enableIoT
+        case 6: return configManager.enableCameras
+        default: return false
+        }
+    }
+
+    function firstEnabledTab() {
+        for (var i = 0; i <= 6; ++i) {
+            if (isTabEnabled(i)) {
+                return i
+            }
+        }
+        return 0
+    }
+
+    function ensureValidActiveTab() {
+        if (!isTabEnabled(root.activeTab)) {
+            root.activeTab = firstEnabledTab()
+        }
+    }
+
+    Component.onCompleted: ensureValidActiveTab()
+
     Connections {
         target: configManager
-        function onEnableIoTChanged() {
-            if (!configManager.enableIoT && root.activeTab === 5) {
-                root.activeTab = 0
-            }
-        }
-        function onEnableITSMChanged() {
-            if (!configManager.enableITSM && root.activeTab === 3) {
-                root.activeTab = 0
-            }
-        }
+        function onEnableMediaChanged() { root.ensureValidActiveTab() }
+        function onEnableSearchChanged() { root.ensureValidActiveTab() }
+        function onEnableNotesChanged() { root.ensureValidActiveTab() }
+        function onEnableITSMChanged() { root.ensureValidActiveTab() }
+        function onEnableCaptureChanged() { root.ensureValidActiveTab() }
+        function onEnableIoTChanged() { root.ensureValidActiveTab() }
+        function onEnableCamerasChanged() { root.ensureValidActiveTab() }
     }
 
     signal collapseRequested()
@@ -37,8 +64,10 @@ Item {
     }
 
     function focusSearch() {
-        activeTab = 1
-        searchPaletteView.focusInput()
+        if (configManager.enableSearch) {
+            activeTab = 1
+            searchPaletteView.focusInput()
+        }
     }
 
     function mapWeatherIcon(state) {
@@ -135,9 +164,7 @@ Item {
                     required property var modelData
                     readonly property bool selected: root.activeTab === index
 
-                    visible: (modelData.label === "IoT" && configManager.enableIoT)
-                             || (modelData.label === "ITSM" && configManager.enableITSM)
-                             || (modelData.label !== "IoT" && modelData.label !== "ITSM")
+                    visible: root.isTabEnabled(index)
                     implicitWidth: tabLabel.implicitWidth + 12
                     implicitHeight: 32
 

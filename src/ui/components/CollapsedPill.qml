@@ -17,6 +17,17 @@ Item {
     readonly property int cpuUsage: hasSysMon ? sysMonController.cpuPercent : 0
     readonly property int ramUsage: hasSysMon ? sysMonController.ramPercent : 0
     readonly property var cpuSamples: hasSysMon ? sysMonController.cpuHistory : []
+    readonly property bool hasMedia: typeof mprisController !== "undefined" && mprisController !== null
+    readonly property bool showNowPlaying: hasMedia && mprisController.hasPlayer && mprisController.title !== ""
+    readonly property bool isPlaying: hasMedia && mprisController.playing
+    readonly property string nowPlayingText: {
+        if (!showNowPlaying) {
+            return ""
+        }
+        return mprisController.artist !== ""
+               ? (mprisController.title + " — " + mprisController.artist)
+               : mprisController.title
+    }
 
     signal dragPressed()
     signal dragStarted()
@@ -353,6 +364,53 @@ Item {
                         font.family: "monospace"
                         text: "RAM " + root.ramUsage + "%"
                     }
+                }
+            }
+        }
+
+        Rectangle {
+            visible: root.showNowPlaying && !root.alarmActive && !root.recordingActive
+            anchors.verticalCenter: parent.verticalCenter
+            width: 1
+            height: 14
+            color: Qt.rgba(1, 1, 1, 0.14)
+        }
+
+        // Current song / media track readout
+        Item {
+            id: nowPlayingCluster
+            visible: root.showNowPlaying && !root.alarmActive && !root.recordingActive
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: nowPlayingRow.implicitWidth
+            implicitHeight: 24
+
+            HoverHandler { id: nowPlayingHover }
+
+            ToolTip.visible: nowPlayingHover.hovered && !root.repositioning && root.nowPlayingText !== ""
+            ToolTip.delay: 250
+            ToolTip.text: (root.hasMedia && mprisController.playerName !== "" ? mprisController.playerName + ": " : "") + root.nowPlayingText
+
+            Row {
+                id: nowPlayingRow
+                anchors.centerIn: parent
+                spacing: 5
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: root.isPlaying ? "#00e5a3" : "#94a3b8"
+                    font.pixelSize: 11
+                    text: root.isPlaying ? "🎵" : "⏸"
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: root.isPlaying ? "#f8fafc" : "#94a3b8"
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                    maximumLineCount: 1
+                    elide: Text.ElideRight
+                    width: Math.min(implicitWidth, 190)
+                    text: root.nowPlayingText
                 }
             }
         }

@@ -40,6 +40,13 @@ class ConfigManager final : public QObject
     Q_PROPERTY(double weatherLatitude READ weatherLatitude WRITE setWeatherLatitude NOTIFY weatherLatitudeChanged)
     Q_PROPERTY(double weatherLongitude READ weatherLongitude WRITE setWeatherLongitude NOTIFY weatherLongitudeChanged)
 
+    // Dashboard Tabs
+    Q_PROPERTY(bool enableMedia READ enableMedia WRITE setEnableMedia NOTIFY enableMediaChanged)
+    Q_PROPERTY(bool enableSearch READ enableSearch WRITE setEnableSearch NOTIFY enableSearchChanged)
+    Q_PROPERTY(bool enableNotes READ enableNotes WRITE setEnableNotes NOTIFY enableNotesChanged)
+    Q_PROPERTY(bool enableCapture READ enableCapture WRITE setEnableCapture NOTIFY enableCaptureChanged)
+    Q_PROPERTY(bool enableCameras READ enableCameras WRITE setEnableCameras NOTIFY enableCamerasChanged)
+
     // Bespoke Integrations (Advanced)
     Q_PROPERTY(bool enableITSM READ enableITSM WRITE setEnableITSM NOTIFY enableITSMChanged)
     Q_PROPERTY(bool enableIoT READ enableIoT WRITE setEnableIoT NOTIFY enableIoTChanged)
@@ -93,6 +100,21 @@ public:
     double weatherLongitude() const noexcept { return m_weatherLongitude; }
     void setWeatherLongitude(double longitude);
 
+    bool enableMedia() const noexcept { return m_enableMedia; }
+    void setEnableMedia(bool enabled);
+
+    bool enableSearch() const noexcept { return m_enableSearch; }
+    void setEnableSearch(bool enabled);
+
+    bool enableNotes() const noexcept { return m_enableNotes; }
+    void setEnableNotes(bool enabled);
+
+    bool enableCapture() const noexcept { return m_enableCapture; }
+    void setEnableCapture(bool enabled);
+
+    bool enableCameras() const noexcept { return m_enableCameras; }
+    void setEnableCameras(bool enabled);
+
     bool enableITSM() const noexcept { return m_enableITSM; }
     void setEnableITSM(bool enabled);
 
@@ -126,6 +148,11 @@ Q_SIGNALS:
     void weatherLatitudeChanged(double latitude);
     void weatherLongitudeChanged(double longitude);
     void weatherCoordinatesChanged(double latitude, double longitude);
+    void enableMediaChanged(bool enabled);
+    void enableSearchChanged(bool enabled);
+    void enableNotesChanged(bool enabled);
+    void enableCaptureChanged(bool enabled);
+    void enableCamerasChanged(bool enabled);
     void enableITSMChanged(bool enabled);
     void enableIoTChanged(bool enabled);
     void enableSolarChanged(bool enabled);
@@ -135,6 +162,7 @@ Q_SIGNALS:
 private:
     void loadDotEnv();
     bool loadBoolFeatureFlag(const QString &settingsKey, const QStringList &envKeys) const;
+    void setBoolSetting(bool &member, bool enabled, const QString &settingsKey, void (ConfigManager::*signal)(bool));
     bool clearCustomPosition();
     QString detectDefaultUltrawideMonitor() const;
     QString userAutostartPath() const;
@@ -154,6 +182,11 @@ private:
     bool m_autoCopyCapture{true};
     double m_weatherLatitude{-27.82};
     double m_weatherLongitude{152.96};
+    bool m_enableMedia{true};
+    bool m_enableSearch{true};
+    bool m_enableNotes{true};
+    bool m_enableCapture{true};
+    bool m_enableCameras{true};
     bool m_enableITSM{false};
     bool m_enableIoT{false};
     bool m_enableSolar{false};
