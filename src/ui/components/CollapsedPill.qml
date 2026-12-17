@@ -480,7 +480,7 @@ Item {
 
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 14
+                    width: 16
                     height: 14
                     radius: 4
                     color: root.hydrationOverdue
@@ -491,13 +491,33 @@ Item {
                                   ? "#f59e0b"
                                   : Qt.rgba(0.0, 0.90, 0.64, 0.45)
 
-                    // Styled geometric water-drop indicator
-                    Rectangle {
+                    // Crisp vector water droplet matching the ♪ badge visual weight
+                    Canvas {
+                        id: dropletCanvas
                         anchors.centerIn: parent
-                        width: 6
-                        height: 6
-                        radius: 3
-                        color: root.hydrationOverdue ? "#f59e0b" : "#00e5a3"
+                        width: 10
+                        height: 10
+                        readonly property color dropColor: root.hydrationOverdue ? "#f59e0b" : "#00e5a3"
+
+                        onDropColorChanged: requestPaint()
+                        onVisibleChanged: if (visible) requestPaint()
+                        Component.onCompleted: requestPaint()
+
+                        onPaint: {
+                            var ctx = getContext("2d")
+                            ctx.clearRect(0, 0, width, height)
+                            ctx.beginPath()
+                            ctx.moveTo(width * 0.5, 0.8)
+                            ctx.bezierCurveTo(width * 0.85, height * 0.48,
+                                              width * 0.88, height * 0.78,
+                                              width * 0.5, height * 0.92)
+                            ctx.bezierCurveTo(width * 0.12, height * 0.78,
+                                              width * 0.15, height * 0.48,
+                                              width * 0.5, 0.8)
+                            ctx.closePath()
+                            ctx.fillStyle = dropColor
+                            ctx.fill()
+                        }
                     }
                 }
 
