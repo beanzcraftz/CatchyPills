@@ -114,7 +114,7 @@ Item {
     Column {
         id: pillColumn
         anchors.centerIn: parent
-        spacing: 3
+        spacing: 5
 
         Row {
             id: pillRow
@@ -383,13 +383,21 @@ Item {
         }
         }
 
+        Rectangle {
+            visible: !root.alarmActive && !root.recordingActive
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.max(260, pillRow.implicitWidth)
+            height: 1
+            color: Qt.rgba(0.0, 0.90, 0.64, 0.14)
+        }
+
         // Current song / media track readout underneath the main pill row
         Item {
             id: nowPlayingCluster
             visible: root.showSongRow
             anchors.horizontalCenter: parent.horizontalCenter
             implicitWidth: nowPlayingRow.implicitWidth
-            implicitHeight: 16
+            implicitHeight: 18
 
             HoverHandler { id: nowPlayingHover }
 
@@ -400,23 +408,38 @@ Item {
             Row {
                 id: nowPlayingRow
                 anchors.centerIn: parent
-                spacing: 5
+                spacing: 6
 
-                Text {
+                Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
-                    color: root.isPlaying ? "#00e5a3" : "#94a3b8"
-                    font.pixelSize: 10
-                    text: root.isPlaying ? "🎵" : "⏸"
+                    width: 16
+                    height: 14
+                    radius: 4
+                    color: root.isPlaying
+                           ? Qt.rgba(0.0, 0.90, 0.64, 0.16)
+                           : Qt.rgba(1, 1, 1, 0.06)
+                    border.width: 1
+                    border.color: root.isPlaying
+                                  ? Qt.rgba(0.0, 0.90, 0.64, 0.45)
+                                  : Qt.rgba(1, 1, 1, 0.14)
+
+                    Text {
+                        anchors.centerIn: parent
+                        color: root.isPlaying ? "#00e5a3" : "#94a3b8"
+                        font.pixelSize: 8
+                        font.weight: Font.Bold
+                        text: root.isPlaying ? "♪" : "❚❚"
+                    }
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    color: root.isPlaying ? "#e2e8f0" : "#94a3b8"
-                    font.pixelSize: 10
-                    font.weight: Font.Medium
+                    color: root.isPlaying ? "#f8fafc" : "#94a3b8"
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
                     maximumLineCount: 1
                     elide: Text.ElideRight
-                    width: Math.min(implicitWidth, 276)
+                    width: Math.min(implicitWidth, 268)
                     text: root.nowPlayingText
                 }
             }
@@ -427,14 +450,15 @@ Item {
             id: clockCluster
             visible: !root.alarmActive && !root.recordingActive
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 0
+            spacing: 1
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                color: "#f8fafc"
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
+                color: "#00e5a3"
+                font.pixelSize: 14
+                font.weight: Font.Bold
                 font.family: "monospace"
+                font.letterSpacing: 0.6
                 text: Qt.formatTime(root.currentDateTime, "HH:mm")
             }
 
@@ -442,7 +466,8 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 color: "#94a3b8"
                 font.pixelSize: 10
-                font.weight: Font.Medium
+                font.weight: Font.DemiBold
+                font.letterSpacing: 0.4
                 text: Qt.formatDate(root.currentDateTime, "ddd, MMM dd")
             }
         }
