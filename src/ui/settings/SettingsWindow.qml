@@ -469,6 +469,13 @@ Window {
                             checked: configManager.enableCameras
                             onToggled: configManager.enableCameras = checked
                         }
+
+                        EmeraldSwitch {
+                            Layout.fillWidth: true
+                            text: "Hydration"
+                            checked: configManager.enableHydration
+                            onToggled: configManager.enableHydration = checked
+                        }
                     }
                 }
             }

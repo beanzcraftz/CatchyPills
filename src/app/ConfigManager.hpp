@@ -46,6 +46,7 @@ class ConfigManager final : public QObject
     Q_PROPERTY(bool enableNotes READ enableNotes WRITE setEnableNotes NOTIFY enableNotesChanged)
     Q_PROPERTY(bool enableCapture READ enableCapture WRITE setEnableCapture NOTIFY enableCaptureChanged)
     Q_PROPERTY(bool enableCameras READ enableCameras WRITE setEnableCameras NOTIFY enableCamerasChanged)
+    Q_PROPERTY(bool enableHydration READ enableHydration WRITE setEnableHydration NOTIFY enableHydrationChanged)
 
     // Bespoke Integrations (Advanced)
     Q_PROPERTY(bool enableITSM READ enableITSM WRITE setEnableITSM NOTIFY enableITSMChanged)
@@ -115,6 +116,9 @@ public:
     bool enableCameras() const noexcept { return m_enableCameras; }
     void setEnableCameras(bool enabled);
 
+    bool enableHydration() const noexcept { return m_enableHydration; }
+    void setEnableHydration(bool enabled);
+
     bool enableITSM() const noexcept { return m_enableITSM; }
     void setEnableITSM(bool enabled);
 
@@ -153,6 +157,7 @@ Q_SIGNALS:
     void enableNotesChanged(bool enabled);
     void enableCaptureChanged(bool enabled);
     void enableCamerasChanged(bool enabled);
+    void enableHydrationChanged(bool enabled);
     void enableITSMChanged(bool enabled);
     void enableIoTChanged(bool enabled);
     void enableSolarChanged(bool enabled);
@@ -187,6 +192,7 @@ private:
     bool m_enableNotes{true};
     bool m_enableCapture{true};
     bool m_enableCameras{true};
+    bool m_enableHydration{true};
     bool m_enableITSM{false};
     bool m_enableIoT{false};
     bool m_enableSolar{false};

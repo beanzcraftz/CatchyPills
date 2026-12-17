@@ -24,12 +24,13 @@ Item {
         case 4: return configManager.enableCapture
         case 5: return configManager.enableIoT
         case 6: return configManager.enableCameras
+        case 7: return configManager.enableHydration
         default: return false
         }
     }
 
     function firstEnabledTab() {
-        for (var i = 0; i <= 6; ++i) {
+        for (var i = 0; i <= 7; ++i) {
             if (isTabEnabled(i)) {
                 return i
             }
@@ -54,6 +55,7 @@ Item {
         function onEnableCaptureChanged() { root.ensureValidActiveTab() }
         function onEnableIoTChanged() { root.ensureValidActiveTab() }
         function onEnableCamerasChanged() { root.ensureValidActiveTab() }
+        function onEnableHydrationChanged() { root.ensureValidActiveTab() }
     }
 
     signal collapseRequested()
@@ -155,7 +157,8 @@ Item {
                     { label: "ITSM", tip: "ServiceNow KB HTML template prompt generator" },
                     { label: "Capture", tip: "OmniShot region screenshots, annotations & screen recording" },
                     { label: "IoT", tip: "Trigger Alexa & workshop smart device controls" },
-                    { label: "Cameras", tip: "Live acreage camera feeds (Carport, Driveway & Shed Inside)" }
+                    { label: "Cameras", tip: "Live acreage camera feeds (Carport, Driveway & Shed Inside)" },
+                    { label: "Hydration", tip: "Daily Yeti water intake tracker & 90m reminders" }
                 ]
 
                 delegate: Item {
@@ -1060,6 +1063,12 @@ Item {
                 // 6. Acreage Camera Feeds
                 CameraTab {
                     id: cameraTab
+                }
+
+                // 7. Native Hydration Tracker
+                HydrationView {
+                    id: hydrationView
+                    visible: configManager.enableHydration
                 }
         }
         }

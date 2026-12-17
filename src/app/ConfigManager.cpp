@@ -69,6 +69,7 @@ ConfigManager::ConfigManager(QObject *parent)
     m_enableNotes = m_settings.value(QStringLiteral("Tabs/enableNotes"), true).toBool();
     m_enableCapture = m_settings.value(QStringLiteral("Tabs/enableCapture"), true).toBool();
     m_enableCameras = m_settings.value(QStringLiteral("Tabs/enableCameras"), true).toBool();
+    m_enableHydration = m_settings.value(QStringLiteral("Tabs/enableHydration"), true).toBool();
 
     m_enableITSM = loadBoolFeatureFlag(
         QStringLiteral("Integrations/enableITSM"),
@@ -328,6 +329,11 @@ void ConfigManager::setEnableCapture(bool enabled)
 void ConfigManager::setEnableCameras(bool enabled)
 {
     setBoolSetting(m_enableCameras, enabled, QStringLiteral("Tabs/enableCameras"), &ConfigManager::enableCamerasChanged);
+}
+
+void ConfigManager::setEnableHydration(bool enabled)
+{
+    setBoolSetting(m_enableHydration, enabled, QStringLiteral("Tabs/enableHydration"), &ConfigManager::enableHydrationChanged);
 }
 
 void ConfigManager::setEnableITSM(bool enabled)
