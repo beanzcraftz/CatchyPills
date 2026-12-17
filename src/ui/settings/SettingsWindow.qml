@@ -16,6 +16,77 @@ Window {
     property bool revealSolarKey: false
     property bool revealWorklogKey: false
     property string envFeedbackText: ""
+    property int activeSettingsTab: 0
+
+    component EmeraldSwitch: Switch {
+        id: sw
+        implicitHeight: 28
+        leftPadding: 0
+        rightPadding: 0
+        spacing: 10
+        indicator: Rectangle {
+            implicitWidth: 38
+            implicitHeight: 20
+            x: sw.leftPadding
+            y: (sw.height - height) / 2
+            radius: 10
+            color: sw.checked
+                   ? Qt.rgba(0.0, 0.90, 0.64, 0.24)
+                   : Qt.rgba(1, 1, 1, 0.08)
+            border.width: 1
+            border.color: sw.checked ? "#00e5a3" : Qt.rgba(1, 1, 1, 0.18)
+
+            Rectangle {
+                x: sw.checked ? parent.width - width - 3 : 3
+                anchors.verticalCenter: parent.verticalCenter
+                width: 14
+                height: 14
+                radius: 7
+                color: sw.checked ? "#00e5a3" : "#94a3b8"
+                Behavior on x { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+            }
+        }
+        contentItem: Text {
+            text: sw.text
+            color: "#e2e8f0"
+            font.pixelSize: 12
+            font.weight: Font.Medium
+            verticalAlignment: Text.AlignVCenter
+            leftPadding: sw.indicator.width + sw.spacing
+        }
+    }
+
+    component EmeraldSlider: Slider {
+        id: sl
+        implicitHeight: 24
+        background: Rectangle {
+            x: sl.leftPadding
+            y: sl.topPadding + sl.availableHeight / 2 - height / 2
+            implicitWidth: 200
+            implicitHeight: 4
+            width: sl.availableWidth
+            height: implicitHeight
+            radius: 2
+            color: Qt.rgba(1, 1, 1, 0.10)
+
+            Rectangle {
+                width: sl.visualPosition * parent.width
+                height: parent.height
+                radius: 2
+                color: "#00e5a3"
+            }
+        }
+        handle: Rectangle {
+            x: sl.leftPadding + sl.visualPosition * (sl.availableWidth - width)
+            y: sl.topPadding + sl.availableHeight / 2 - height / 2
+            implicitWidth: 14
+            implicitHeight: 14
+            radius: 7
+            color: sl.pressed ? "#f8fafc" : "#00e5a3"
+            border.width: 2
+            border.color: "#1e1e2e"
+        }
+    }
     readonly property var iotTileSpecs: [
         { key: "IOT_ENTITY_OFFICE_AC", label: "Gree AC (Office)", placeholder: "e.g. climate.shed_ac" },
         { key: "IOT_ENTITY_MITSUBISHI_AC", label: "Mitsubishi AC (House)", placeholder: "e.g. climate.melview_38_8d_3d_4b_c9_ae" },
@@ -107,62 +178,128 @@ Window {
         anchors.fill: parent
         spacing: 0
 
-        ScrollView {
+        // Top Header + Pill Tab Strip
+        ColumnLayout {
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            contentWidth: availableWidth
-            leftPadding: 18
-            rightPadding: 18
-            topPadding: 18
-            bottomPadding: 14
-
-            ColumnLayout {
-                width: parent.width
-                spacing: 16
+            Layout.leftMargin: 18
+            Layout.rightMargin: 18
+            Layout.topMargin: 16
+            Layout.bottomMargin: 10
+            spacing: 12
 
             RowLayout {
                 Layout.fillWidth: true
                 Label {
                     text: "CatchyPills Preferences"
                     color: "#f8fafc"
-                    font.pixelSize: 18
+                    font.pixelSize: 17
                     font.bold: true
                 }
                 Item { Layout.fillWidth: true }
-                Label {
-                    text: appController.daemonStatusText
-                    color: appController.daemonOnline ? "#00e5a3" : "#f59e0b"
-                    font.pixelSize: 11
+                Rectangle {
+                    implicitWidth: daemonLbl.implicitWidth + 16
+                    implicitHeight: 22
+                    radius: 11
+                    color: appController.daemonOnline
+                           ? Qt.rgba(0.0, 0.90, 0.64, 0.12)
+                           : Qt.rgba(0.96, 0.62, 0.04, 0.14)
+                    border.width: 1
+                    border.color: appController.daemonOnline
+                                  ? Qt.rgba(0.0, 0.90, 0.64, 0.35)
+                                  : Qt.rgba(0.96, 0.62, 0.04, 0.40)
+
+                    Label {
+                        id: daemonLbl
+                        anchors.centerIn: parent
+                        text: appController.daemonStatusText
+                        color: appController.daemonOnline ? "#00e5a3" : "#f59e0b"
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                    }
                 }
             }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Repeater {
+                    model: ["Display & Tabs", "Capture & System", "Integrations"]
+                    delegate: Rectangle {
+                        id: sTab
+                        required property int index
+                        required property string modelData
+                        readonly property bool selected: root.activeSettingsTab === index
+                        Layout.preferredHeight: 30
+                        Layout.preferredWidth: sTabLbl.implicitWidth + 24
+                        radius: 10
+                        color: selected
+                               ? Qt.rgba(0.0, 0.90, 0.64, 0.16)
+                               : (sTabHover.hovered ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04))
+                        border.width: 1
+                        border.color: selected ? "#00e5a3" : Qt.rgba(1, 1, 1, 0.10)
+
+                        HoverHandler { id: sTabHover }
+                        TapHandler { onTapped: root.activeSettingsTab = sTab.index }
+
+                        Label {
+                            id: sTabLbl
+                            anchors.centerIn: parent
+                            text: sTab.modelData
+                            color: sTab.selected ? "#00e5a3" : "#cbd5e1"
+                            font.pixelSize: 12
+                            font.weight: sTab.selected ? Font.DemiBold : Font.Medium
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+            }
+        }
+
+        ScrollView {
+            id: settingsScroll
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentWidth: availableWidth
+            clip: true
+
+            ColumnLayout {
+                x: 18
+                width: Math.max(200, settingsScroll.availableWidth - 36)
+                spacing: 14
 
             // -----------------------------------------------------------------
             // 1. Display & Position
             // -----------------------------------------------------------------
-            GroupBox {
-                id: displayGroup
+            Rectangle {
+                visible: root.activeSettingsTab === 0
                 Layout.fillWidth: true
-                title: "Display & Position"
-
-                background: Rectangle {
-                    y: displayGroup.topPadding - displayGroup.bottomPadding
-                    width: displayGroup.width
-                    height: displayGroup.height - displayGroup.topPadding + displayGroup.bottomPadding
-                    radius: 12
-                    color: Qt.rgba(1, 1, 1, 0.04)
-                    border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.10)
-                }
+                Layout.preferredHeight: displayCol.implicitHeight + 28
+                radius: 12
+                color: Qt.rgba(1, 1, 1, 0.04)
+                border.width: 1
+                border.color: Qt.rgba(0.0, 0.90, 0.64, 0.16)
 
                 ColumnLayout {
+                    id: displayCol
                     anchors.fill: parent
-                    spacing: 12
+                    anchors.margins: 14
+                    spacing: 10
+
+                    Label {
+                        color: "#00e5a3"
+                        font.pixelSize: 12
+                        font.weight: Font.Bold
+                        text: "Display & Position"
+                    }
 
                     RowLayout {
                         Layout.fillWidth: true
                         Label {
                             Layout.preferredWidth: 160
                             color: "#e2e8f0"
+                            font.pixelSize: 12
                             text: "Target Monitor"
                         }
                         ComboBox {
@@ -181,6 +318,7 @@ Window {
                             Layout.fillWidth: true
                             Label {
                                 color: "#e2e8f0"
+                                font.pixelSize: 12
                                 text: "Horizontal Offset: " + configManager.horizontalOffset + " px"
                             }
                             Item { Layout.fillWidth: true }
@@ -189,7 +327,7 @@ Window {
                                 onClicked: configManager.horizontalOffset = 0
                             }
                         }
-                        Slider {
+                        EmeraldSlider {
                             Layout.fillWidth: true
                             from: -1000
                             to: 1000
@@ -204,9 +342,10 @@ Window {
                         spacing: 4
                         Label {
                             color: "#e2e8f0"
+                            font.pixelSize: 12
                             text: "Top Margin: " + configManager.topMargin + " px"
                         }
-                        Slider {
+                        EmeraldSlider {
                             Layout.fillWidth: true
                             from: 0
                             to: 64
@@ -221,9 +360,10 @@ Window {
                         spacing: 4
                         Label {
                             color: "#e2e8f0"
+                            font.pixelSize: 12
                             text: "Collapse Hover Delay: " + configManager.collapseDelayMs + " ms"
                         }
-                        Slider {
+                        EmeraldSlider {
                             Layout.fillWidth: true
                             from: 100
                             to: 1000
@@ -233,7 +373,7 @@ Window {
                         }
                     }
 
-                    Switch {
+                    EmeraldSwitch {
                         Layout.fillWidth: true
                         text: "Auto-hide on Fullscreen Apps & Games"
                         checked: configManager.autoHideFullscreen
@@ -245,24 +385,27 @@ Window {
             // -----------------------------------------------------------------
             // Dashboard Tabs Visibility
             // -----------------------------------------------------------------
-            GroupBox {
-                id: tabsGroup
-                title: "Dashboard Tabs"
+            Rectangle {
+                visible: root.activeSettingsTab === 0
                 Layout.fillWidth: true
-
-                background: Rectangle {
-                    y: tabsGroup.topPadding - tabsGroup.bottomPadding
-                    width: tabsGroup.width
-                    height: tabsGroup.height - tabsGroup.topPadding + tabsGroup.bottomPadding
-                    radius: 12
-                    color: Qt.rgba(1, 1, 1, 0.04)
-                    border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.10)
-                }
+                Layout.preferredHeight: tabsCol.implicitHeight + 28
+                radius: 12
+                color: Qt.rgba(1, 1, 1, 0.04)
+                border.width: 1
+                border.color: Qt.rgba(0.0, 0.90, 0.64, 0.16)
 
                 ColumnLayout {
+                    id: tabsCol
                     anchors.fill: parent
+                    anchors.margins: 14
                     spacing: 8
+
+                    Label {
+                        color: "#00e5a3"
+                        font.pixelSize: 12
+                        font.weight: Font.Bold
+                        text: "Dashboard Tabs"
+                    }
 
                     Label {
                         Layout.fillWidth: true
@@ -276,51 +419,51 @@ Window {
                         Layout.fillWidth: true
                         columns: 2
                         columnSpacing: 16
-                        rowSpacing: 4
+                        rowSpacing: 6
 
-                        Switch {
+                        EmeraldSwitch {
                             Layout.fillWidth: true
                             text: "Media"
                             checked: configManager.enableMedia
                             onToggled: configManager.enableMedia = checked
                         }
 
-                        Switch {
+                        EmeraldSwitch {
                             Layout.fillWidth: true
                             text: "Search"
                             checked: configManager.enableSearch
                             onToggled: configManager.enableSearch = checked
                         }
 
-                        Switch {
+                        EmeraldSwitch {
                             Layout.fillWidth: true
                             text: "Notes"
                             checked: configManager.enableNotes
                             onToggled: configManager.enableNotes = checked
                         }
 
-                        Switch {
+                        EmeraldSwitch {
                             Layout.fillWidth: true
                             text: "ITSM"
                             checked: configManager.enableITSM
                             onToggled: configManager.enableITSM = checked
                         }
 
-                        Switch {
+                        EmeraldSwitch {
                             Layout.fillWidth: true
                             text: "Capture"
                             checked: configManager.enableCapture
                             onToggled: configManager.enableCapture = checked
                         }
 
-                        Switch {
+                        EmeraldSwitch {
                             Layout.fillWidth: true
                             text: "IoT"
                             checked: configManager.enableIoT
                             onToggled: configManager.enableIoT = checked
                         }
 
-                        Switch {
+                        EmeraldSwitch {
                             Layout.fillWidth: true
                             text: "Cameras"
                             checked: configManager.enableCameras
@@ -333,26 +476,29 @@ Window {
             // -----------------------------------------------------------------
             // 2. Clipboard
             // -----------------------------------------------------------------
-            GroupBox {
-                id: clipboardGroup
+            Rectangle {
+                visible: root.activeSettingsTab === 1
                 Layout.fillWidth: true
-                title: "Clipboard"
-
-                background: Rectangle {
-                    y: clipboardGroup.topPadding - clipboardGroup.bottomPadding
-                    width: clipboardGroup.width
-                    height: clipboardGroup.height - clipboardGroup.topPadding + clipboardGroup.bottomPadding
-                    radius: 12
-                    color: Qt.rgba(1, 1, 1, 0.04)
-                    border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.10)
-                }
+                Layout.preferredHeight: clipCol.implicitHeight + 28
+                radius: 12
+                color: Qt.rgba(1, 1, 1, 0.04)
+                border.width: 1
+                border.color: Qt.rgba(0.0, 0.90, 0.64, 0.16)
 
                 ColumnLayout {
+                    id: clipCol
                     anchors.fill: parent
-                    spacing: 12
+                    anchors.margins: 14
+                    spacing: 10
 
-                    Switch {
+                    Label {
+                        color: "#00e5a3"
+                        font.pixelSize: 12
+                        font.weight: Font.Bold
+                        text: "Clipboard"
+                    }
+
+                    EmeraldSwitch {
                         Layout.fillWidth: true
                         text: "Pause Clipboard Capture"
                         checked: configManager.clipboardPaused
@@ -364,30 +510,34 @@ Window {
             // -----------------------------------------------------------------
             // 3. OmniShot Capture & System
             // -----------------------------------------------------------------
-            GroupBox {
-                id: captureGroup
+            Rectangle {
+                visible: root.activeSettingsTab === 1
                 Layout.fillWidth: true
-                title: "OmniShot Capture & System"
-
-                background: Rectangle {
-                    y: captureGroup.topPadding - captureGroup.bottomPadding
-                    width: captureGroup.width
-                    height: captureGroup.height - captureGroup.topPadding + captureGroup.bottomPadding
-                    radius: 12
-                    color: Qt.rgba(1, 1, 1, 0.04)
-                    border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.10)
-                }
+                Layout.preferredHeight: capCol.implicitHeight + 28
+                radius: 12
+                color: Qt.rgba(1, 1, 1, 0.04)
+                border.width: 1
+                border.color: Qt.rgba(0.0, 0.90, 0.64, 0.16)
 
                 ColumnLayout {
+                    id: capCol
                     anchors.fill: parent
-                    spacing: 12
+                    anchors.margins: 14
+                    spacing: 10
+
+                    Label {
+                        color: "#00e5a3"
+                        font.pixelSize: 12
+                        font.weight: Font.Bold
+                        text: "OmniShot Capture & System"
+                    }
 
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 6
                         Label {
                             color: "#e2e8f0"
+                            font.pixelSize: 12
                             text: "Default Screenshots Save Folder"
                         }
                         RowLayout {
@@ -405,14 +555,14 @@ Window {
                         }
                     }
 
-                    Switch {
+                    EmeraldSwitch {
                         Layout.fillWidth: true
                         text: "Auto-copy Capture to Wayland Clipboard"
                         checked: configManager.autoCopyCapture
                         onToggled: configManager.autoCopyCapture = checked
                     }
 
-                    Switch {
+                    EmeraldSwitch {
                         Layout.fillWidth: true
                         text: "Start with System (KDE Autostart)"
                         checked: configManager.startWithSystem
@@ -424,24 +574,27 @@ Window {
             // -----------------------------------------------------------------
             // 4. Weather
             // -----------------------------------------------------------------
-            GroupBox {
-                id: weatherGroup
+            Rectangle {
+                visible: root.activeSettingsTab === 1
                 Layout.fillWidth: true
-                title: "Weather"
-
-                background: Rectangle {
-                    y: weatherGroup.topPadding - weatherGroup.bottomPadding
-                    width: weatherGroup.width
-                    height: weatherGroup.height - weatherGroup.topPadding + weatherGroup.bottomPadding
-                    radius: 12
-                    color: Qt.rgba(1, 1, 1, 0.04)
-                    border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.10)
-                }
+                Layout.preferredHeight: weatherCol.implicitHeight + 28
+                radius: 12
+                color: Qt.rgba(1, 1, 1, 0.04)
+                border.width: 1
+                border.color: Qt.rgba(0.0, 0.90, 0.64, 0.16)
 
                 ColumnLayout {
+                    id: weatherCol
                     anchors.fill: parent
-                    spacing: 12
+                    anchors.margins: 14
+                    spacing: 10
+
+                    Label {
+                        color: "#00e5a3"
+                        font.pixelSize: 12
+                        font.weight: Font.Bold
+                        text: "Weather"
+                    }
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -544,24 +697,27 @@ Window {
             // -----------------------------------------------------------------
             // 5. Bespoke Integrations (Advanced)
             // -----------------------------------------------------------------
-            GroupBox {
-                id: bespokeGroup
+            Rectangle {
+                visible: root.activeSettingsTab === 2
                 Layout.fillWidth: true
-                title: "Bespoke Integrations (Advanced)"
-
-                background: Rectangle {
-                    y: bespokeGroup.topPadding - bespokeGroup.bottomPadding
-                    width: bespokeGroup.width
-                    height: bespokeGroup.height - bespokeGroup.topPadding + bespokeGroup.bottomPadding
-                    radius: 12
-                    color: Qt.rgba(1, 1, 1, 0.04)
-                    border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.10)
-                }
+                Layout.preferredHeight: bespokeCol.implicitHeight + 28
+                radius: 12
+                color: Qt.rgba(1, 1, 1, 0.04)
+                border.width: 1
+                border.color: Qt.rgba(0.0, 0.90, 0.64, 0.16)
 
                 ColumnLayout {
+                    id: bespokeCol
                     anchors.fill: parent
+                    anchors.margins: 14
                     spacing: 10
+
+                    Label {
+                        color: "#00e5a3"
+                        font.pixelSize: 12
+                        font.weight: Font.Bold
+                        text: "Bespoke Integrations (Advanced)"
+                    }
 
                     Label {
                         Layout.fillWidth: true
@@ -571,14 +727,14 @@ Window {
                         text: "Secrets & endpoints save locally to " + configManager.envFilePath + " (0600, excluded from git). Toggle a module on to configure its endpoint."
                     }
 
-                    Switch {
+                    EmeraldSwitch {
                         Layout.fillWidth: true
                         text: "ServiceNow ITSM Prompt Generator"
                         checked: configManager.enableITSM
                         onToggled: configManager.enableITSM = checked
                     }
 
-                    Switch {
+                    EmeraldSwitch {
                         Layout.fillWidth: true
                         text: "IoT & Smart Device Controls"
                         checked: configManager.enableIoT
@@ -690,7 +846,7 @@ Window {
                         }
                     }
 
-                    Switch {
+                    EmeraldSwitch {
                         Layout.fillWidth: true
                         text: "Solar & Energy Telemetry"
                         checked: configManager.enableSolar
@@ -835,7 +991,7 @@ Window {
                         }
                     }
 
-                    Switch {
+                    EmeraldSwitch {
                         Layout.fillWidth: true
                         text: "Worklog & Timesheet Sync"
                         checked: configManager.enableWorklog
@@ -935,6 +1091,8 @@ Window {
 
                 }
             }
+
+            Item { Layout.preferredHeight: 8 }
         }
         }
 
