@@ -4,8 +4,8 @@ import QtQuick.Controls
 Item {
     id: root
     readonly property bool showSongRow: showNowPlaying && !alarmActive && !recordingActive
-    implicitWidth: Math.max(320, Math.ceil(pillColumn.implicitWidth) + 28)
-    implicitHeight: Math.max(36, Math.ceil(pillColumn.implicitHeight) + 14)
+    implicitWidth: Math.max(240, Math.ceil(pillColumn.implicitWidth) + 18)
+    implicitHeight: Math.max(36, Math.ceil(pillColumn.implicitHeight) + 12)
 
     property date currentDateTime: new Date()
     property bool recordingActive: false
@@ -386,7 +386,7 @@ Item {
         Rectangle {
             visible: !root.alarmActive && !root.recordingActive
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.max(260, pillRow.implicitWidth)
+            width: Math.max(200, pillRow.implicitWidth)
             height: 1
             color: Qt.rgba(0.0, 0.90, 0.64, 0.14)
         }
@@ -439,7 +439,7 @@ Item {
                     font.weight: Font.DemiBold
                     maximumLineCount: 1
                     elide: Text.ElideRight
-                    width: Math.min(implicitWidth, 268)
+                    width: Math.min(implicitWidth, 236)
                     text: root.nowPlayingText
                 }
             }
@@ -450,15 +450,13 @@ Item {
             id: clockCluster
             visible: !root.alarmActive && !root.recordingActive
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 1
+            spacing: 0
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 color: "#00e5a3"
-                font.pixelSize: 14
+                font.pixelSize: 15
                 font.weight: Font.Bold
-                font.family: "monospace"
-                font.letterSpacing: 0.6
                 text: Qt.formatTime(root.currentDateTime, "HH:mm")
             }
 
@@ -466,8 +464,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 color: "#94a3b8"
                 font.pixelSize: 10
-                font.weight: Font.DemiBold
-                font.letterSpacing: 0.4
+                font.weight: Font.Medium
                 text: Qt.formatDate(root.currentDateTime, "ddd, MMM dd")
             }
         }
