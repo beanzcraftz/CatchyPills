@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QDateTime>
+#include <QJsonObject>
 #include <QObject>
 #include <QString>
 
@@ -44,10 +46,17 @@ public:
     Q_INVOKABLE void toggleBluettiAc(bool state);
     Q_INVOKABLE void toggleBluettiDc(bool state);
     Q_INVOKABLE void reloadConfig();
+    Q_INVOKABLE void handleEntityUpdate(const QString &entityId,
+                                        const QString &state,
+                                        const QJsonObject &attributes,
+                                        const QDateTime &lastUpdated);
 
 Q_SIGNALS:
     void stateChanged();
     void bluettiSwitchesUpdated();
+    void entityStateChanged(const QString &entityId,
+                            const QString &state,
+                            const QJsonObject &attributes);
 
 private:
     QString resolveHaBaseUrl() const;

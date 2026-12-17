@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QDateTime>
+#include <QJsonObject>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -45,6 +47,10 @@ class SolarController final : public QObject
     Q_PROPERTY(bool hasNotifiedPeakSolar READ hasNotifiedPeakSolar NOTIFY telemetryUpdated)
     Q_PROPERTY(QString tomorrowPeakTime READ tomorrowPeakTime NOTIFY telemetryUpdated)
     Q_PROPERTY(QString tomorrowSolarKwh READ tomorrowSolarKwh NOTIFY telemetryUpdated)
+    Q_PROPERTY(bool solarStale READ isSolarStale NOTIFY telemetryUpdated)
+    Q_PROPERTY(QString solarLastUpdatedText READ solarLastUpdatedText NOTIFY telemetryUpdated)
+    Q_PROPERTY(bool bluettiStale READ isBluettiStale NOTIFY telemetryUpdated)
+    Q_PROPERTY(QString bluettiLastUpdatedText READ bluettiLastUpdatedText NOTIFY telemetryUpdated)
 
 public:
     static constexpr int kDefaultPollIntervalMs = 15000;
@@ -74,6 +80,16 @@ public:
     bool hasNotifiedPeakSolar() const noexcept { return m_hasNotifiedPeakSolar; }
     QString tomorrowPeakTime() const { return m_tomorrowPeakTime; }
     QString tomorrowSolarKwh() const { return m_tomorrowSolarKwh; }
+    bool isSolarStale() const noexcept { return m_solarStale; }
+    QString solarLastUpdatedText() const { return m_solarLastUpdatedText; }
+    bool isBluettiStale() const noexcept { return m_bluettiStale; }
+    QString bluettiLastUpdatedText() const { return m_bluettiLastUpdatedText; }
+
+    void setWebSocketManaged(bool managed);
+    Q_INVOKABLE void handleEntityUpdate(const QString &entityId,
+                                        const QString &state,
+                                        const QJsonObject &attributes,
+                                        const QDateTime &lastUpdated);
 
     Q_INVOKABLE void setEnabled(bool enabled);
     Q_INVOKABLE void refresh();
@@ -89,12 +105,23 @@ private:
     void onReplyFinished(QNetworkReply *reply);
     void fetchBatteryTelemetry();
     void onBatteryReplyFinished(QNetworkReply *reply);
+    void recomputeSolarSummary();
+    void updateStaleStates();
 
     const app::ConfigManager *m_config{nullptr};
     QNetworkAccessManager *m_nam{nullptr};
     QPointer<QNetworkReply> m_activeReply;
     QPointer<QNetworkReply> m_batteryReply;
     QTimer *m_pollTimer{nullptr};
+    QTimer *m_staleTimer{nullptr};
+    QDateTime m_solarLastUpdated;
+    QDateTime m_bluettiLastUpdated;
+    bool m_solarStale{false};
+    bool m_bluettiStale{false};
+    QString m_solarLastUpdatedText;
+    QString m_bluettiLastUpdatedText;
+    double m_gridExportKw{0.0};
+    bool m_wsManaged{false};
     double m_generationKw{0.0};
     double m_consumptionKw{0.0};
     double m_dailyGenerationKwh{0.0};

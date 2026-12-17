@@ -703,4 +703,32 @@ void IoTController::toggleBluettiDc(bool state)
     });
 }
 
+void IoTController::handleEntityUpdate(const QString &entityId,
+                                       const QString &state,
+                                       const QJsonObject &attributes,
+                                       const QDateTime &lastUpdated)
+{
+    Q_UNUSED(lastUpdated);
+
+    if (entityId == QLatin1String("switch.ac200_ac_output")) {
+        const bool isOn = (state == QLatin1String("on"));
+        if (m_bluettiAcOn != isOn) {
+            m_bluettiAcOn = isOn;
+            Q_EMIT bluettiSwitchesUpdated();
+        }
+        return;
+    }
+
+    if (entityId == QLatin1String("switch.ac200_dc_output")) {
+        const bool isOn = (state == QLatin1String("on"));
+        if (m_bluettiDcOn != isOn) {
+            m_bluettiDcOn = isOn;
+            Q_EMIT bluettiSwitchesUpdated();
+        }
+        return;
+    }
+
+    Q_EMIT entityStateChanged(entityId, state, attributes);
+}
+
 } // namespace catchypills::iot

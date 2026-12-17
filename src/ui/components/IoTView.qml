@@ -57,82 +57,47 @@ Item {
         return list
     }
 
-    function fetchStates() {
-        var haBase = (typeof configManager !== "undefined" && configManager)
-            ? configManager.envValue("IOT_WEBHOOK_BASE", "http://192.168.1.244:8123").replace(/\/+$/, "")
-            : "http://192.168.1.244:8123"
-        var token = (typeof configManager !== "undefined" && configManager)
-            ? configManager.envValue("IOT_API_KEY", "")
-            : ""
-
-        var xhr = new XMLHttpRequest()
-        xhr.open("GET", haBase + "/api/states")
-        if (token !== "") {
-            xhr.setRequestHeader("Authorization", "Bearer " + token)
-        }
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState === XMLHttpRequest.DONE && xhr.status === 200) {
-                try {
-                    var data = JSON.parse(xhr.responseText)
-                    for (var i = 0; i < data.length; ++i) {
-                        var item = data[i]
-                        if (item.entity_id === "light.office_olamp") {
-                            root.lampState = (item.state === "on")
-                        } else if (item.entity_id === "switch.office_socket") {
-                            root.outletState = (item.state === "on")
-                        } else if (item.entity_id === "fan.office_fan") {
-                            root.fanState = (item.state === "on")
-                        } else if (item.entity_id === "climate.office_greeac") {
-                            root.greeMode = item.state
-                            if (item.attributes) {
-                                if (item.attributes.temperature !== undefined) {
-                                    root.greeTemp = item.attributes.temperature
-                                }
-                                if (item.attributes.current_temperature !== undefined) {
-                                    root.greeRoomTempText = Math.round(item.attributes.current_temperature) + "°C"
-                                }
-                                if (item.attributes.fan_mode !== undefined) {
-                                    root.greeFanMode = item.attributes.fan_mode
-                                }
-                            }
-                        } else if (item.entity_id === "climate.melview_38_8d_3d_4b_c9_ae") {
-                            root.mitsubishiMode = item.state
-                            if (item.attributes) {
-                                if (item.attributes.temperature !== undefined) {
-                                    root.mitsubishiTemp = item.attributes.temperature
-                                }
-                                if (item.attributes.current_temperature !== undefined) {
-                                    root.mitsubishiRoomTempText = item.attributes.current_temperature + "°C"
-                                }
-                                if (item.attributes.fan_mode !== undefined) {
-                                    root.mitsubishiFanMode = item.attributes.fan_mode
-                                }
-                            }
-                        }
-                    }
-                } catch (e) {
-                    console.warn("Failed to parse HA IoT states:", e)
+    function applyEntityState(entityId, state, attrs) {
+        if (entityId === "light.office_olamp") {
+            root.lampState = (state === "on")
+        } else if (entityId === "switch.office_socket") {
+            root.outletState = (state === "on")
+        } else if (entityId === "fan.office_fan") {
+            root.fanState = (state === "on")
+        } else if (entityId === "climate.office_greeac") {
+            root.greeMode = state
+            if (attrs) {
+                if (attrs.temperature !== undefined) {
+                    root.greeTemp = attrs.temperature
+                }
+                if (attrs.current_temperature !== undefined) {
+                    root.greeRoomTempText = Math.round(attrs.current_temperature) + "°C"
+                }
+                if (attrs.fan_mode !== undefined) {
+                    root.greeFanMode = attrs.fan_mode
+                }
+            }
+        } else if (entityId === "climate.melview_38_8d_3d_4b_c9_ae") {
+            root.mitsubishiMode = state
+            if (attrs) {
+                if (attrs.temperature !== undefined) {
+                    root.mitsubishiTemp = attrs.temperature
+                }
+                if (attrs.current_temperature !== undefined) {
+                    root.mitsubishiRoomTempText = attrs.current_temperature + "°C"
+                }
+                if (attrs.fan_mode !== undefined) {
+                    root.mitsubishiFanMode = attrs.fan_mode
                 }
             }
         }
-        xhr.send()
     }
 
-    Component.onCompleted: {
-        root.fetchStates()
-    }
-
-    onVisibleChanged: {
-        if (visible) {
-            root.fetchStates()
+    Connections {
+        target: iotController
+        function onEntityStateChanged(entityId, state, attributes) {
+            root.applyEntityState(entityId, state, attributes)
         }
-    }
-
-    Timer {
-        interval: 15000
-        running: root.visible
-        repeat: true
-        onTriggered: root.fetchStates()
     }
 
     ColumnLayout {
@@ -162,7 +127,12 @@ Item {
                     radius: 3.5
                     color: iotController.busy
                            ? "#38bdf8"
-                           : (iotController.configured ? "#00e5a3" : "#f59e0b")
+                           : ((iotController.configured && haClient.haConnected) ? "#00e5a3" : "#f59e0b")
+
+                    HoverHandler { id: haStripDotHover }
+                    ToolTip.visible: haStripDotHover.hovered
+                    ToolTip.delay: 250
+                    ToolTip.text: "HA WebSocket: " + haClient.statusText
                 }
 
                 Label {
@@ -869,18 +839,27 @@ Item {
                                 Layout.preferredWidth: battBadgeLbl.implicitWidth + 12
                                 Layout.preferredHeight: 18
                                 radius: 6
-                                color: solarController.batteryPercentage <= 15
+                                color: (solarController.batteryPercentage <= 15)
                                        ? Qt.rgba(0.94, 0.27, 0.27, 0.22)
-                                       : Qt.rgba(0.0, 0.90, 0.64, 0.18)
+                                       : (solarController.bluettiStale
+                                          ? Qt.rgba(0.96, 0.62, 0.04, 0.20)
+                                          : Qt.rgba(0.0, 0.90, 0.64, 0.18))
                                 border.width: 1
                                 border.color: solarController.batteryPercentage <= 15
                                               ? "#ef4444"
-                                              : Qt.rgba(0.0, 0.90, 0.64, 0.45)
+                                              : (solarController.bluettiStale ? "#f59e0b" : Qt.rgba(0.0, 0.90, 0.64, 0.45))
+
+                                HoverHandler { id: bluettiBattHover }
+                                ToolTip.visible: bluettiBattHover.hovered && solarController.bluettiLastUpdatedText !== ""
+                                ToolTip.delay: 250
+                                ToolTip.text: "Bluetti telemetry: " + solarController.bluettiLastUpdatedText
 
                                 Label {
                                     id: battBadgeLbl
                                     anchors.centerIn: parent
-                                    color: solarController.batteryPercentage <= 15 ? "#ef4444" : "#00e5a3"
+                                    color: solarController.batteryPercentage <= 15
+                                           ? "#ef4444"
+                                           : (solarController.bluettiStale ? "#f59e0b" : "#00e5a3")
                                     font.pixelSize: 9
                                     font.weight: Font.DemiBold
                                     text: solarController.batteryPercentage + "%"
@@ -1148,6 +1127,147 @@ Item {
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        // Compact Hydration Tracker bar (YetiAmbush replacement)
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 36
+            radius: 10
+            color: Qt.rgba(0.16, 0.16, 0.24, 0.72)
+            border.width: 1
+            border.color: Qt.rgba(0.0, 0.90, 0.64, 0.26)
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 10
+                spacing: 8
+
+                Label {
+                    font.pixelSize: 13
+                    text: "💧"
+                }
+
+                Label {
+                    color: "#f8fafc"
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    text: hydrationController.currentMl + " / " + hydrationController.targetMl + " ml"
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 6
+                    radius: 3
+                    color: Qt.rgba(1, 1, 1, 0.10)
+
+                    Rectangle {
+                        width: Math.max(0, Math.min(parent.width, parent.width * hydrationController.progress))
+                        height: parent.height
+                        radius: 3
+                        color: "#00e5a3"
+                        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    }
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: smallYetiLbl.implicitWidth + 14
+                    Layout.preferredHeight: 22
+                    radius: 6
+                    color: smallYetiHover.hovered ? Qt.rgba(0.0, 0.90, 0.64, 0.28) : Qt.rgba(0.0, 0.90, 0.64, 0.14)
+                    border.width: 1
+                    border.color: Qt.rgba(0.0, 0.90, 0.64, 0.45)
+
+                    HoverHandler { id: smallYetiHover }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: hydrationController.addWater(796)
+                    }
+                    Label {
+                        id: smallYetiLbl
+                        anchors.centerIn: parent
+                        color: "#00e5a3"
+                        font.pixelSize: 10
+                        font.weight: Font.DemiBold
+                        text: "+796ml"
+                    }
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: largeYetiLbl.implicitWidth + 14
+                    Layout.preferredHeight: 22
+                    radius: 6
+                    color: largeYetiHover.hovered ? Qt.rgba(0.0, 0.90, 0.64, 0.28) : Qt.rgba(0.0, 0.90, 0.64, 0.14)
+                    border.width: 1
+                    border.color: Qt.rgba(0.0, 0.90, 0.64, 0.45)
+
+                    HoverHandler { id: largeYetiHover }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: hydrationController.addWater(1390)
+                    }
+                    Label {
+                        id: largeYetiLbl
+                        anchors.centerIn: parent
+                        color: "#00e5a3"
+                        font.pixelSize: 10
+                        font.weight: Font.DemiBold
+                        text: "+1.39L"
+                    }
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: undoHydrationLbl.implicitWidth + 12
+                    Layout.preferredHeight: 22
+                    radius: 6
+                    color: undoHydrationHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06)
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, 0.14)
+
+                    HoverHandler { id: undoHydrationHover }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: hydrationController.addWater(-250)
+                    }
+                    Label {
+                        id: undoHydrationLbl
+                        anchors.centerIn: parent
+                        color: "#cbd5e1"
+                        font.pixelSize: 10
+                        text: "-250"
+                    }
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: 22
+                    Layout.preferredHeight: 22
+                    radius: 6
+                    color: resetHydrationHover.hovered ? Qt.rgba(0.94, 0.27, 0.27, 0.24) : Qt.rgba(1, 1, 1, 0.06)
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, 0.14)
+
+                    HoverHandler { id: resetHydrationHover }
+                    ToolTip.visible: resetHydrationHover.hovered
+                    ToolTip.delay: 250
+                    ToolTip.text: "Reset today's hydration"
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: hydrationController.resetToday()
+                    }
+                    Label {
+                        anchors.centerIn: parent
+                        color: resetHydrationHover.hovered ? "#fca5a5" : "#94a3b8"
+                        font.pixelSize: 11
+                        text: "↺"
                     }
                 }
             }

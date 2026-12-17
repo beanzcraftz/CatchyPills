@@ -60,6 +60,7 @@ SolarController::SolarController(const app::ConfigManager *config, QObject *pare
     , m_config(config)
     , m_nam(new QNetworkAccessManager(this))
     , m_pollTimer(new QTimer(this))
+    , m_staleTimer(new QTimer(this))
 {
     int intervalMs = kDefaultPollIntervalMs;
     if (m_config) {
@@ -72,6 +73,20 @@ SolarController::SolarController(const app::ConfigManager *config, QObject *pare
 
     m_pollTimer->setInterval(intervalMs);
     connect(m_pollTimer, &QTimer::timeout, this, &SolarController::refresh);
+
+    m_staleTimer->setInterval(60000);
+    connect(m_staleTimer, &QTimer::timeout, this, &SolarController::updateStaleStates);
+    m_staleTimer->start();
+}
+
+void SolarController::setWebSocketManaged(bool managed)
+{
+    m_wsManaged = managed;
+    if (m_wsManaged) {
+        m_pollTimer->stop();
+    } else if (m_enabled && isConfigured() && !m_pollTimer->isActive()) {
+        m_pollTimer->start();
+    }
 }
 
 void SolarController::reloadConfig()
@@ -120,7 +135,7 @@ void SolarController::reloadConfig()
     }
 
     Q_EMIT telemetryUpdated();
-    if (m_enabled) {
+    if (m_enabled && !m_wsManaged) {
         refresh();
         if (!m_pollTimer->isActive()) {
             m_pollTimer->start();
@@ -528,6 +543,179 @@ void SolarController::onBatteryReplyFinished(QNetworkReply *reply)
     }
 
     Q_EMIT telemetryUpdated();
+}
+
+void SolarController::handleEntityUpdate(const QString &entityId,
+                                         const QString &state,
+                                         const QJsonObject &attributes,
+                                         const QDateTime &lastUpdated)
+{
+    const QString genEntity = (m_config && !m_config->envValue(QStringLiteral("SOLAR_GEN_ENTITY")).trimmed().isEmpty())
+                                  ? m_config->envValue(QStringLiteral("SOLAR_GEN_ENTITY")).trimmed()
+                                  : QStringLiteral("sensor.beans_residence_plant_power");
+    const QString loadEntity = (m_config && !m_config->envValue(QStringLiteral("SOLAR_LOAD_ENTITY")).trimmed().isEmpty())
+                                   ? m_config->envValue(QStringLiteral("SOLAR_LOAD_ENTITY")).trimmed()
+                                   : QStringLiteral("sensor.beans_residence_sensor_83128");
+    const QString dailyGenEntity = (m_config && !m_config->envValue(QStringLiteral("SOLAR_DAILY_GEN_ENTITY")).trimmed().isEmpty())
+                                       ? m_config->envValue(QStringLiteral("SOLAR_DAILY_GEN_ENTITY")).trimmed()
+                                       : QStringLiteral("sensor.beans_residence_daily_yield_of_plant");
+    const QString dailyLoadEntity = (m_config && !m_config->envValue(QStringLiteral("SOLAR_DAILY_LOAD_ENTITY")).trimmed().isEmpty())
+                                        ? m_config->envValue(QStringLiteral("SOLAR_DAILY_LOAD_ENTITY")).trimmed()
+                                        : QStringLiteral("sensor.beans_residence_daily_load_consumption");
+
+    const QString unit = attributes.value(QStringLiteral("unit_of_measurement")).toString();
+    const QDateTime ts = lastUpdated.isValid() ? lastUpdated : QDateTime::currentDateTime();
+    bool ok = false;
+    const double numericVal = state.trimmed().toDouble(&ok);
+
+    auto toKw = [&unit](double val) {
+        return (unit == QLatin1String("W")) ? (val / 1000.0) : val;
+    };
+    auto toKwh = [&unit](double val) {
+        return (unit == QLatin1String("Wh")) ? (val / 1000.0) : val;
+    };
+
+    bool updated = false;
+
+    if (entityId == genEntity) {
+        m_generationKw = ok ? toKw(numericVal) : 0.0;
+        m_solarLastUpdated = ts;
+        updated = true;
+    } else if (entityId == loadEntity) {
+        m_consumptionKw = ok ? toKw(numericVal) : 0.0;
+        m_solarLastUpdated = ts;
+        updated = true;
+    } else if (entityId == dailyGenEntity) {
+        m_dailyGenerationKwh = ok ? toKwh(numericVal) : 0.0;
+        m_dailyGenerationText = QStringLiteral("%1 kWh").arg(QString::number(m_dailyGenerationKwh, 'f', 1));
+        updated = true;
+    } else if (entityId == dailyLoadEntity) {
+        m_dailyConsumptionKwh = ok ? toKwh(numericVal) : 0.0;
+        m_dailyConsumptionText = QStringLiteral("%1 kWh").arg(QString::number(m_dailyConsumptionKwh, 'f', 1));
+        updated = true;
+    } else if (entityId == QLatin1String("sensor.grid_export_power")) {
+        m_gridExportKw = ok ? toKw(numericVal) : 0.0;
+        m_solarLastUpdated = ts;
+        updated = true;
+    } else if (entityId == QLatin1String("sensor.power_highest_peak_time_tomorrow")) {
+        const QString rawState = state.trimmed();
+        if (rawState.isEmpty() || rawState == QLatin1String("unknown") || rawState == QLatin1String("unavailable")) {
+            m_tomorrowPeakTime = QStringLiteral("--");
+        } else {
+            const QDateTime dt = QDateTime::fromString(rawState, Qt::ISODate);
+            m_tomorrowPeakTime = dt.isValid() ? dt.toLocalTime().toString(QStringLiteral("h:mm AP")) : QStringLiteral("--");
+        }
+        updated = true;
+    } else if (entityId == QLatin1String("sensor.energy_production_tomorrow")) {
+        if (ok && state != QLatin1String("unknown") && state != QLatin1String("unavailable")) {
+            m_tomorrowSolarKwh = QStringLiteral("%1 kWh").arg(QString::number(numericVal, 'f', 1));
+        } else {
+            m_tomorrowSolarKwh = QStringLiteral("--");
+        }
+        updated = true;
+    } else if (entityId == QLatin1String("sensor.ac200_battery_level")) {
+        if (ok) {
+            m_batteryPercentage = static_cast<int>(std::round(numericVal));
+            m_hasBattery = true;
+            if (m_batteryPercentage <= 10 && !m_hasNotifiedLowBattery) {
+                m_hasNotifiedLowBattery = true;
+                QProcess::startDetached(
+                    QStringLiteral("notify-send"),
+                    QStringList() << QStringLiteral("-u") << QStringLiteral("critical")
+                                  << QStringLiteral("-a") << QStringLiteral("CatchyPills")
+                                  << QStringLiteral("Bluetti AC200 Low")
+                                  << QStringLiteral("Battery is at 10%. Grid power override recommended."));
+            } else if (m_batteryPercentage > 15) {
+                m_hasNotifiedLowBattery = false;
+            }
+        }
+        m_bluettiLastUpdated = ts;
+        updated = true;
+    } else if (entityId == QLatin1String("sensor.ac200_total_input_power")) {
+        m_bluettiInputWatts = ok ? numericVal : 0.0;
+        m_bluettiInputPowerText = QStringLiteral("In: %1W").arg(static_cast<int>(std::round(m_bluettiInputWatts)));
+        m_bluettiLastUpdated = ts;
+        updated = true;
+    } else if (entityId == QLatin1String("sensor.ac200_total_output_power")) {
+        m_bluettiOutputWatts = ok ? numericVal : 0.0;
+        m_bluettiOutputPowerText = QStringLiteral("Out: %1W").arg(static_cast<int>(std::round(m_bluettiOutputWatts)));
+        m_bluettiLastUpdated = ts;
+        updated = true;
+    }
+
+    if (!updated) {
+        return;
+    }
+
+    recomputeSolarSummary();
+    updateStaleStates();
+    m_available = true;
+    m_lastUpdatedText = QTime::currentTime().toString(QStringLiteral("HH:mm:ss"));
+    Q_EMIT telemetryUpdated();
+}
+
+void SolarController::recomputeSolarSummary()
+{
+    m_generationText = QStringLiteral("%1 kW").arg(QString::number(m_generationKw, 'f', 1));
+    m_consumptionText = QStringLiteral("%1 kW").arg(QString::number(m_consumptionKw, 'f', 1));
+
+    const double diff = m_generationKw - m_consumptionKw;
+    if (diff >= 0.05) {
+        m_netText = QStringLiteral("+%1 kW").arg(QString::number(diff, 'f', 1));
+    } else if (diff <= -0.05) {
+        m_netText = QStringLiteral("%1 kW").arg(QString::number(std::abs(diff), 'f', 1));
+    } else {
+        m_netText = QStringLiteral("0.0 kW");
+    }
+
+    const double exportKw = (m_gridExportKw > 0.0) ? m_gridExportKw : std::max(0.0, diff);
+    if (exportKw > 4.0 && !m_hasNotifiedPeakSolar) {
+        m_hasNotifiedPeakSolar = true;
+        QProcess::startDetached(QStringLiteral("notify-send"),
+            QStringList() << QStringLiteral("-u") << QStringLiteral("normal")
+                          << QStringLiteral("-a") << QStringLiteral("CatchyPills")
+                          << QStringLiteral("Peak Solar Active")
+                          << QStringLiteral("Exporting > 4kW. Good time to run heavy appliances."));
+    } else if (exportKw < 2.0) {
+        m_hasNotifiedPeakSolar = false;
+    }
+}
+
+void SolarController::updateStaleStates()
+{
+    const QDateTime now = QDateTime::currentDateTime();
+    constexpr qint64 kStaleThresholdSecs = 15 * 60;
+
+    auto formatAge = [&now](const QDateTime &ts, bool &staleOut, QString &textOut) {
+        if (!ts.isValid()) {
+            staleOut = false;
+            textOut.clear();
+            return;
+        }
+        const qint64 secs = std::max<qint64>(0, ts.secsTo(now));
+        const qint64 mins = secs / 60;
+        staleOut = (secs > kStaleThresholdSecs);
+        if (staleOut) {
+            textOut = QStringLiteral("Stale (%1m ago)").arg(mins);
+        } else if (mins > 0) {
+            textOut = QStringLiteral("%1m ago").arg(mins);
+        } else {
+            textOut = QStringLiteral("Just now");
+        }
+    };
+
+    const bool prevSolarStale = m_solarStale;
+    const bool prevBluettiStale = m_bluettiStale;
+    const QString prevSolarText = m_solarLastUpdatedText;
+    const QString prevBluettiText = m_bluettiLastUpdatedText;
+
+    formatAge(m_solarLastUpdated, m_solarStale, m_solarLastUpdatedText);
+    formatAge(m_bluettiLastUpdated, m_bluettiStale, m_bluettiLastUpdatedText);
+
+    if (prevSolarStale != m_solarStale || prevBluettiStale != m_bluettiStale
+        || prevSolarText != m_solarLastUpdatedText || prevBluettiText != m_bluettiLastUpdatedText) {
+        Q_EMIT telemetryUpdated();
+    }
 }
 
 } // namespace catchypills::solar

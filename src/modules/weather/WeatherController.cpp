@@ -23,6 +23,7 @@ WeatherController::WeatherController(const app::ConfigManager *config, QObject *
     , m_config(config)
     , m_nam(new QNetworkAccessManager(this))
     , m_pollTimer(new QTimer(this))
+    , m_staleTimer(new QTimer(this))
 {
     m_pollTimer->setInterval(kPollIntervalMs);
     connect(m_pollTimer, &QTimer::timeout, this, [this]() {
@@ -30,15 +31,33 @@ WeatherController::WeatherController(const app::ConfigManager *config, QObject *
     });
     m_pollTimer->start();
 
+    m_staleTimer->setInterval(60000);
+    connect(m_staleTimer, &QTimer::timeout, this, &WeatherController::updateStaleState);
+    m_staleTimer->start();
+
     if (m_config) {
         connect(m_config, &app::ConfigManager::envConfigChanged, this, [this]() {
-            refresh(true);
+            if (!m_wsManaged) {
+                refresh(true);
+            }
         });
     }
 
     QTimer::singleShot(200, this, [this]() {
-        refresh(true);
+        if (!m_wsManaged) {
+            refresh(true);
+        }
     });
+}
+
+void WeatherController::setWebSocketManaged(bool managed)
+{
+    m_wsManaged = managed;
+    if (m_wsManaged) {
+        m_pollTimer->stop();
+    } else if (!m_pollTimer->isActive()) {
+        m_pollTimer->start();
+    }
 }
 
 WeatherController::WeatherController(QObject *parent)
@@ -403,6 +422,67 @@ QString WeatherController::formatHaState(const QString &state)
     if (s == QLatin1String("windy") || s == QLatin1String("windy-variant")) return QStringLiteral("Windy");
 
     return state.at(0).toUpper() + state.mid(1);
+}
+
+void WeatherController::handleEntityUpdate(const QString &entityId,
+                                           const QString &state,
+                                           const QJsonObject &attributes,
+                                           const QDateTime &lastUpdated)
+{
+    if (entityId != resolveEntityId()) {
+        return;
+    }
+
+    m_weatherState = state;
+    if (attributes.contains(QStringLiteral("temperature"))) {
+        const double temp = attributes.value(QStringLiteral("temperature")).toDouble(0.0);
+        m_weatherTemp = QStringLiteral("%1°C").arg(static_cast<int>(std::lround(temp)));
+    } else {
+        m_weatherTemp = QStringLiteral("--°C");
+    }
+
+    m_available = true;
+    m_lastFetchedAt = lastUpdated.isValid() ? lastUpdated : QDateTime::currentDateTime();
+    m_lastUpdatedText = m_lastFetchedAt.toString(QStringLiteral("HH:mm"));
+    m_conditionIcon = mapHaStateToIcon(m_weatherState);
+    m_conditionSummary = formatHaState(m_weatherState);
+
+    updateStaleState();
+    Q_EMIT weatherUpdated();
+
+    if (attributes.contains(QStringLiteral("forecast"))) {
+        const QJsonArray forecastArr = attributes.value(QStringLiteral("forecast")).toArray();
+        if (!forecastArr.isEmpty()) {
+            parseForecastArray(forecastArr);
+            return;
+        }
+    }
+
+    const QDateTime now = QDateTime::currentDateTime();
+    if (m_weatherForecast.isEmpty() || !m_forecastFetchedAt.isValid()
+        || m_forecastFetchedAt.secsTo(now) > 900) {
+        m_forecastFetchedAt = now;
+        fetchForecast();
+    }
+}
+
+void WeatherController::updateStaleState()
+{
+    if (!m_lastFetchedAt.isValid()) {
+        return;
+    }
+    const qint64 secs = std::max<qint64>(0, m_lastFetchedAt.secsTo(QDateTime::currentDateTime()));
+    const qint64 mins = secs / 60;
+    const bool stale = (secs > 15 * 60);
+    const QString text = stale
+        ? QStringLiteral("Stale (%1m ago)").arg(mins)
+        : (mins > 0 ? QStringLiteral("%1m ago").arg(mins) : QStringLiteral("Just now"));
+
+    if (m_weatherStale != stale || m_weatherLastUpdatedText != text) {
+        m_weatherStale = stale;
+        m_weatherLastUpdatedText = text;
+        Q_EMIT weatherUpdated();
+    }
 }
 
 } // namespace catchypills::weather

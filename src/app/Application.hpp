@@ -21,6 +21,14 @@ namespace catchypills::core {
 class DaemonClient;
 }
 
+namespace catchypills::ha {
+class HAWebSocketClient;
+}
+
+namespace catchypills::hydration {
+class HydrationController;
+}
+
 namespace catchypills::iot {
 class IoTController;
 }
@@ -119,6 +127,8 @@ private:
     ConfigManager *m_configManager{nullptr};
     QQmlApplicationEngine *m_engine{nullptr};
     core::DaemonClient *m_daemonClient{nullptr};
+    ha::HAWebSocketClient *m_haClient{nullptr};
+    hydration::HydrationController *m_hydrationController{nullptr};
     iot::IoTController *m_iotController{nullptr};
     itsm::ITSMController *m_itsmController{nullptr};
     media::MprisController *m_mprisController{nullptr};

@@ -695,7 +695,74 @@ Window {
             }
 
             // -----------------------------------------------------------------
-            // 5. Bespoke Integrations (Advanced)
+            // 5. Hydration Tracker
+            // -----------------------------------------------------------------
+            Rectangle {
+                visible: root.activeSettingsTab === 1
+                Layout.fillWidth: true
+                Layout.preferredHeight: hydrationCol.implicitHeight + 28
+                radius: 12
+                color: Qt.rgba(1, 1, 1, 0.04)
+                border.width: 1
+                border.color: Qt.rgba(0.0, 0.90, 0.64, 0.16)
+
+                ColumnLayout {
+                    id: hydrationCol
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 10
+
+                    Label {
+                        color: "#00e5a3"
+                        font.pixelSize: 12
+                        font.weight: Font.Bold
+                        text: "Hydration Tracker (Yeti)"
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Label {
+                            Layout.preferredWidth: 160
+                            color: "#e2e8f0"
+                            font.pixelSize: 12
+                            text: "Daily Goal (ml)"
+                        }
+                        TextField {
+                            id: hydrationGoalField
+                            Layout.fillWidth: true
+                            inputMethodHints: Qt.ImhDigitsOnly
+                            validator: IntValidator { bottom: 500; top: 10000 }
+                            text: hydrationController.targetMl.toString()
+                            onEditingFinished: {
+                                var parsed = parseInt(text, 10)
+                                if (!isNaN(parsed)) {
+                                    hydrationController.targetMl = parsed
+                                } else {
+                                    text = hydrationController.targetMl.toString()
+                                }
+                            }
+                        }
+                        Button {
+                            text: "3000"
+                            onClicked: {
+                                hydrationController.targetMl = 3000
+                                hydrationGoalField.text = "3000"
+                            }
+                        }
+                    }
+
+                    EmeraldSwitch {
+                        Layout.fillWidth: true
+                        text: "Hydration Reminders (90m daytime, 07:00–20:00)"
+                        checked: hydrationController.remindersEnabled
+                        onToggled: hydrationController.remindersEnabled = checked
+                    }
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // 6. Bespoke Integrations (Advanced)
             // -----------------------------------------------------------------
             Rectangle {
                 visible: root.activeSettingsTab === 2

@@ -23,6 +23,7 @@ find_package(Qt6 REQUIRED COMPONENTS
     DBus
     Sql
     Network
+    WebSockets
 )
 
 # Sets up AUTOMOC/AUTORCC, QML tooling policies, and Wayland-friendly Qt defaults.
@@ -48,6 +49,10 @@ qt_add_executable(catchypills
     src/core/DaemonClient.cpp
     src/modules/capture/CaptureCoordinator.hpp
     src/modules/capture/CaptureCoordinator.cpp
+    src/modules/ha/HAWebSocketClient.hpp
+    src/modules/ha/HAWebSocketClient.cpp
+    src/modules/hydration/HydrationController.hpp
+    src/modules/hydration/HydrationController.cpp
     src/modules/iot/IoTController.hpp
     src/modules/iot/IoTController.cpp
     src/modules/itsm/ITSMController.hpp
@@ -107,6 +112,7 @@ target_link_libraries(catchypills PRIVATE
     Qt6::DBus
     Qt6::Sql
     Qt6::Network
+    Qt6::WebSockets
     KF6::WindowSystem
     KF6::GlobalAccel
     LayerShellQt::Interface

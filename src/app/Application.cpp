@@ -3,6 +3,8 @@
 #include "ConfigManager.hpp"
 #include "core/DaemonClient.hpp"
 #include "modules/capture/CaptureCoordinator.hpp"
+#include "modules/ha/HAWebSocketClient.hpp"
+#include "modules/hydration/HydrationController.hpp"
 #include "modules/iot/IoTController.hpp"
 #include "modules/itsm/ITSMController.hpp"
 #include "modules/media/MprisController.hpp"
@@ -133,6 +135,8 @@ bool Application::initialize(const QString &ipcServerName)
     m_configManager = new ConfigManager(this);
     m_imageProvider = new capture::CaptureImageProvider();
     m_daemonClient = new core::DaemonClient(this);
+    m_haClient = new ha::HAWebSocketClient(m_configManager, this);
+    m_hydrationController = new hydration::HydrationController(this);
     m_iotController = new iot::IoTController(m_configManager, this);
     m_itsmController = new itsm::ITSMController(this);
     m_mprisController = new media::MprisController(this);
@@ -155,6 +159,15 @@ bool Application::initialize(const QString &ipcServerName)
     m_captureCoordinator->setAutoCopyEnabled(m_configManager->autoCopyCapture());
     m_weatherController->setCoordinates(m_configManager->weatherLatitude(),
                                         m_configManager->weatherLongitude());
+    m_solarController->setWebSocketManaged(true);
+    m_weatherController->setWebSocketManaged(true);
+    connect(m_haClient, &ha::HAWebSocketClient::entityStateUpdated,
+            m_solarController, &solar::SolarController::handleEntityUpdate);
+    connect(m_haClient, &ha::HAWebSocketClient::entityStateUpdated,
+            m_weatherController, &weather::WeatherController::handleEntityUpdate);
+    connect(m_haClient, &ha::HAWebSocketClient::entityStateUpdated,
+            m_iotController, &iot::IoTController::handleEntityUpdate);
+
     m_solarController->setEnabled(m_configManager->enableSolar());
     m_worklogController->setEnabled(m_configManager->enableWorklog());
 
@@ -181,6 +194,9 @@ bool Application::initialize(const QString &ipcServerName)
                 if (m_worklogController) {
                     m_worklogController->reloadConfig();
                 }
+                if (m_haClient) {
+                    m_haClient->reloadConfig();
+                }
             });
 
     connect(m_configManager, &ConfigManager::targetMonitorChanged,
@@ -198,6 +214,8 @@ bool Application::initialize(const QString &ipcServerName)
     m_engine->rootContext()->setContextProperty(QStringLiteral("appController"), this);
     m_engine->rootContext()->setContextProperty(QStringLiteral("configManager"), m_configManager);
     m_engine->rootContext()->setContextProperty(QStringLiteral("daemonClient"), m_daemonClient);
+    m_engine->rootContext()->setContextProperty(QStringLiteral("haClient"), m_haClient);
+    m_engine->rootContext()->setContextProperty(QStringLiteral("hydrationController"), m_hydrationController);
     m_engine->rootContext()->setContextProperty(QStringLiteral("iotController"), m_iotController);
     m_engine->rootContext()->setContextProperty(QStringLiteral("itsmController"), m_itsmController);
     m_engine->rootContext()->setContextProperty(QStringLiteral("mprisController"), m_mprisController);
@@ -295,6 +313,7 @@ bool Application::initialize(const QString &ipcServerName)
 
     setupTrayIcon();
     probeDaemonAsync();
+    m_haClient->start();
     return true;
 }
 

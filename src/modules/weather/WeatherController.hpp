@@ -2,6 +2,7 @@
 
 #include <QDateTime>
 #include <QJsonArray>
+#include <QJsonObject>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -37,6 +38,8 @@ class WeatherController final : public QObject
     Q_PROPERTY(double latitude READ latitude NOTIFY coordinatesChanged)
     Q_PROPERTY(double longitude READ longitude NOTIFY coordinatesChanged)
     Q_PROPERTY(bool available READ isAvailable NOTIFY weatherUpdated)
+    Q_PROPERTY(bool weatherStale READ isWeatherStale NOTIFY weatherUpdated)
+    Q_PROPERTY(QString weatherLastUpdatedText READ weatherLastUpdatedText NOTIFY weatherUpdated)
 
 public:
     static constexpr int kPollIntervalMs = 60 * 1000;
@@ -56,6 +59,14 @@ public:
     double latitude() const noexcept { return m_latitude; }
     double longitude() const noexcept { return m_longitude; }
     bool isAvailable() const noexcept { return m_available; }
+    bool isWeatherStale() const noexcept { return m_weatherStale; }
+    QString weatherLastUpdatedText() const { return m_weatherLastUpdatedText; }
+
+    void setWebSocketManaged(bool managed);
+    Q_INVOKABLE void handleEntityUpdate(const QString &entityId,
+                                        const QString &state,
+                                        const QJsonObject &attributes,
+                                        const QDateTime &lastUpdated);
 
     Q_INVOKABLE void setCoordinates(double latitude, double longitude);
     Q_INVOKABLE void refresh(bool force = false);
@@ -69,6 +80,7 @@ private:
     void onReplyFinished(QNetworkReply *reply);
     void fetchForecast();
     void parseForecastArray(const QJsonArray &forecastArr);
+    void updateStaleState();
     QString resolveHaBaseUrl() const;
     QString resolveApiKey() const;
     QString resolveEntityId() const;
@@ -80,7 +92,12 @@ private:
     QPointer<QNetworkReply> m_activeReply;
     QPointer<QNetworkReply> m_forecastReply;
     QTimer *m_pollTimer{nullptr};
+    QTimer *m_staleTimer{nullptr};
     QDateTime m_lastFetchedAt;
+    QDateTime m_forecastFetchedAt;
+    bool m_weatherStale{false};
+    QString m_weatherLastUpdatedText;
+    bool m_wsManaged{false};
     QVariantList m_weatherForecast;
     QString m_weatherTemp{QStringLiteral("--°C")};
     QString m_weatherState{QStringLiteral("unavailable")};

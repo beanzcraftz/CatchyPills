@@ -20,6 +20,8 @@ Item {
     readonly property int ramUsage: hasSysMon ? sysMonController.ramPercent : 0
     readonly property var cpuSamples: hasSysMon ? sysMonController.cpuHistory : []
     readonly property bool hasMedia: typeof mprisController !== "undefined" && mprisController !== null
+    readonly property bool hasHa: typeof haClient !== "undefined" && haClient !== null
+    readonly property bool haConnected: hasHa ? haClient.haConnected : true
     readonly property bool showNowPlaying: hasMedia && mprisController.hasPlayer && mprisController.title !== ""
     readonly property bool isPlaying: hasMedia && mprisController.playing
     readonly property string nowPlayingText: {
@@ -238,7 +240,7 @@ Item {
             text: root.recordingActive ? "Recording active..." : "Daemon offline"
         }
 
-        // Status indicator dot: amber pulse on alarm, red pulse when recording, emerald when ready.
+        // Status indicator dot: amber pulse on alarm, red pulse when recording, emerald when HA & daemon connected.
         Rectangle {
             width: 7
             height: 7
@@ -248,10 +250,16 @@ Item {
                    ? "#f59e0b"
                    : (root.recordingActive
                       ? "#ef4444"
-                      : (root.daemonOnline ? "#00e5a3" : "#f59e0b"))
+                      : ((root.daemonOnline && root.haConnected) ? "#00e5a3" : "#f59e0b"))
+
+            HoverHandler { id: statusDotHover }
+
+            ToolTip.visible: statusDotHover.hovered && !root.repositioning && root.hasHa
+            ToolTip.delay: 250
+            ToolTip.text: "HA WebSocket: " + (root.hasHa ? haClient.statusText : "N/A")
 
             SequentialAnimation on opacity {
-                running: root.recordingActive || root.alarmActive
+                running: root.recordingActive || root.alarmActive || !root.haConnected
                 loops: Animation.Infinite
                 NumberAnimation { to: 0.25; duration: 420 }
                 NumberAnimation { to: 1.0; duration: 420 }

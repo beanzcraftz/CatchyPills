@@ -240,7 +240,9 @@ Item {
                 implicitHeight: 32
 
                 readonly property color telemetryColor:
-                    solarController.exceedingConsumption ? "#00e5a3" : "#f59e0b"
+                    (solarController.solarStale || solarController.bluettiStale)
+                    ? "#f59e0b"
+                    : (solarController.exceedingConsumption ? "#00e5a3" : "#f59e0b")
 
                 RectangularShadow {
                     anchors.fill: solarPill
@@ -277,6 +279,8 @@ Item {
                                      + ((solarController.tomorrowPeakTime !== "--" || solarController.tomorrowSolarKwh !== "--")
                                         ? ("\nTomorrow: Peak " + solarController.tomorrowPeakTime + " • " + solarController.tomorrowSolarKwh)
                                         : "")
+                                     + (solarController.solarStale ? ("\nSolar: " + solarController.solarLastUpdatedText) : "")
+                                     + (solarController.bluettiStale ? ("\nBluetti: " + solarController.bluettiLastUpdatedText) : "")
                                      + (solarController.lastUpdatedText !== "" ? ("\nUpdated " + solarController.lastUpdatedText) : ""))
                                   : (solarController.configured
                                      ? "Waiting for solar telemetry...\nClick to retry"
@@ -348,15 +352,18 @@ Item {
                            ? Qt.rgba(1, 1, 1, 0.12)
                            : Qt.rgba(0.16, 0.16, 0.24, 0.72)
                     border.width: 1
-                    border.color: (weatherHover.hovered || forecastPopup.opened)
-                                  ? Qt.rgba(0.0, 0.90, 0.64, 0.45)
-                                  : Qt.rgba(1, 1, 1, 0.10)
+                    border.color: weatherController.weatherStale
+                                  ? Qt.rgba(0.96, 0.62, 0.04, 0.50)
+                                  : ((weatherHover.hovered || forecastPopup.opened)
+                                     ? Qt.rgba(0.0, 0.90, 0.64, 0.45)
+                                     : Qt.rgba(1, 1, 1, 0.10))
 
                     HoverHandler { id: weatherHover }
 
                     ToolTip.visible: weatherHover.hovered && !forecastPopup.opened
                     ToolTip.delay: 300
                     ToolTip.text: root.formatWeatherState(weatherController.weatherState)
+                                  + (weatherController.weatherStale ? ("\n" + weatherController.weatherLastUpdatedText) : "")
 
                     Row {
                         id: weatherRow
@@ -371,7 +378,7 @@ Item {
 
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
-                            color: "#e2e8f0"
+                            color: weatherController.weatherStale ? "#f59e0b" : "#e2e8f0"
                             font.pixelSize: 11
                             font.weight: Font.Medium
                             text: weatherController.weatherTemp
@@ -547,6 +554,48 @@ Item {
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            // Compact Force Refresh button for HA WebSocket re-sync
+            Item {
+                id: forceRefreshItem
+                implicitWidth: 32
+                implicitHeight: 32
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 12
+                    color: haForceRefreshHover.hovered
+                           ? Qt.rgba(1, 1, 1, 0.12)
+                           : Qt.rgba(0.16, 0.16, 0.24, 0.72)
+                    border.width: 1
+                    border.color: haClient.haConnected
+                                  ? (haForceRefreshHover.hovered ? "#00e5a3" : Qt.rgba(0.0, 0.90, 0.64, 0.30))
+                                  : "#f59e0b"
+
+                    HoverHandler { id: haForceRefreshHover }
+
+                    ToolTip.visible: haForceRefreshHover.hovered
+                    ToolTip.delay: 250
+                    ToolTip.text: "HA WebSocket: " + haClient.statusText + "\nClick to force re-sync"
+
+                    Label {
+                        anchors.centerIn: parent
+                        color: haClient.haConnected ? "#00e5a3" : "#f59e0b"
+                        font.pixelSize: 14
+                        font.weight: Font.Bold
+                        text: "↻"
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            haClient.forceRefresh()
+                            weatherController.refresh(true)
                         }
                     }
                 }
