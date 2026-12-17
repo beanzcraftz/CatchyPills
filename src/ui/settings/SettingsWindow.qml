@@ -224,7 +224,7 @@ Window {
                 spacing: 6
 
                 Repeater {
-                    model: ["Display & Tabs", "Capture & System", "Integrations"]
+                    model: ["Display & Tabs", "Capture & System", "Integrations", "Hydration"]
                     delegate: Rectangle {
                         id: sTab
                         required property int index
@@ -702,19 +702,19 @@ Window {
             }
 
             // -----------------------------------------------------------------
-            // 5. Hydration Tracker
+            // Hydration Tab: Goals & Bottles (YetiAmbush Parity)
             // -----------------------------------------------------------------
             Rectangle {
-                visible: root.activeSettingsTab === 1
+                visible: root.activeSettingsTab === 3
                 Layout.fillWidth: true
-                Layout.preferredHeight: hydrationCol.implicitHeight + 28
+                Layout.preferredHeight: hydrationGoalsCol.implicitHeight + 28
                 radius: 12
                 color: Qt.rgba(1, 1, 1, 0.04)
                 border.width: 1
                 border.color: Qt.rgba(0.0, 0.90, 0.64, 0.16)
 
                 ColumnLayout {
-                    id: hydrationCol
+                    id: hydrationGoalsCol
                     anchors.fill: parent
                     anchors.margins: 14
                     spacing: 10
@@ -723,14 +723,14 @@ Window {
                         color: "#00e5a3"
                         font.pixelSize: 12
                         font.weight: Font.Bold
-                        text: "Hydration Tracker (Yeti)"
+                        text: "Goals & Bottle Sizes"
                     }
 
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 10
                         Label {
-                            Layout.preferredWidth: 160
+                            Layout.preferredWidth: 165
                             color: "#e2e8f0"
                             font.pixelSize: 12
                             text: "Daily Goal (ml)"
@@ -751,19 +751,305 @@ Window {
                             }
                         }
                         Button {
-                            text: "3000"
+                            text: "2000"
                             onClicked: {
-                                hydrationController.targetMl = 3000
-                                hydrationGoalField.text = "3000"
+                                hydrationController.targetMl = 2000
+                                hydrationGoalField.text = "2000"
                             }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Label {
+                            Layout.preferredWidth: 165
+                            color: "#e2e8f0"
+                            font.pixelSize: 12
+                            text: "Default Drink / Sip (ml)"
+                        }
+                        TextField {
+                            id: hydrationDrinkField
+                            Layout.fillWidth: true
+                            inputMethodHints: Qt.ImhDigitsOnly
+                            validator: IntValidator { bottom: 25; top: 2000 }
+                            text: hydrationController.amountPerDrinkMl.toString()
+                            onEditingFinished: {
+                                var parsed = parseInt(text, 10)
+                                if (!isNaN(parsed)) {
+                                    hydrationController.amountPerDrinkMl = parsed
+                                } else {
+                                    text = hydrationController.amountPerDrinkMl.toString()
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Label {
+                            Layout.preferredWidth: 165
+                            color: "#e2e8f0"
+                            font.pixelSize: 12
+                            text: "Yeti Bottle Size"
+                        }
+                        ComboBox {
+                            id: yetiCombo
+                            Layout.fillWidth: true
+                            model: ["1.39L (1390 ml)", "796 ml", "Custom"]
+                            currentIndex: hydrationController.yetiSizeMl === 1390 ? 0
+                                          : (hydrationController.yetiSizeMl === 796 ? 1 : 2)
+                            onActivated: {
+                                if (currentIndex === 0) {
+                                    hydrationController.yetiSizeMl = 1390
+                                } else if (currentIndex === 1) {
+                                    hydrationController.yetiSizeMl = 796
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        visible: yetiCombo.currentIndex === 2
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Label {
+                            Layout.preferredWidth: 165
+                            color: "#94a3b8"
+                            font.pixelSize: 12
+                            text: "Custom Yeti Size (ml)"
+                        }
+                        TextField {
+                            Layout.fillWidth: true
+                            inputMethodHints: Qt.ImhDigitsOnly
+                            validator: IntValidator { bottom: 100; top: 5000 }
+                            text: hydrationController.yetiSizeMl.toString()
+                            onEditingFinished: {
+                                var parsed = parseInt(text, 10)
+                                if (!isNaN(parsed)) {
+                                    hydrationController.yetiSizeMl = parsed
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // Hydration Tab: Reminder Schedule & Quiet Hours
+            // -----------------------------------------------------------------
+            Rectangle {
+                visible: root.activeSettingsTab === 3
+                Layout.fillWidth: true
+                Layout.preferredHeight: hydrationSchedCol.implicitHeight + 28
+                radius: 12
+                color: Qt.rgba(1, 1, 1, 0.04)
+                border.width: 1
+                border.color: Qt.rgba(0.0, 0.90, 0.64, 0.16)
+
+                ColumnLayout {
+                    id: hydrationSchedCol
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 10
+
+                    Label {
+                        color: "#00e5a3"
+                        font.pixelSize: 12
+                        font.weight: Font.Bold
+                        text: "Reminder Schedule & Quiet Hours"
+                    }
+
+                    EmeraldSwitch {
+                        Layout.fillWidth: true
+                        text: "Enable Hydration Reminders (" + hydrationController.engineState + ")"
+                        checked: hydrationController.remindersEnabled
+                        onToggled: hydrationController.remindersEnabled = checked
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Label {
+                            Layout.preferredWidth: 165
+                            color: "#e2e8f0"
+                            font.pixelSize: 12
+                            text: "Timing Strategy"
+                        }
+                        ComboBox {
+                            Layout.fillWidth: true
+                            model: ["Scheduled Interval (Fixed)", "Random Ambush (Min–Max)"]
+                            currentIndex: hydrationController.mode === 1 ? 0 : 1
+                            onActivated: hydrationController.mode = (currentIndex === 0 ? 1 : 2)
+                        }
+                    }
+
+                    ColumnLayout {
+                        visible: hydrationController.mode === 1
+                        Layout.fillWidth: true
+                        spacing: 4
+                        Label {
+                            color: "#e2e8f0"
+                            font.pixelSize: 12
+                            text: "Scheduled Interval: " + hydrationController.scheduledIntervalMin + " min"
+                        }
+                        EmeraldSlider {
+                            Layout.fillWidth: true
+                            from: 5
+                            to: 120
+                            stepSize: 5
+                            value: hydrationController.scheduledIntervalMin
+                            onMoved: hydrationController.scheduledIntervalMin = Math.round(value)
+                        }
+                    }
+
+                    ColumnLayout {
+                        visible: hydrationController.mode === 2
+                        Layout.fillWidth: true
+                        spacing: 6
+                        Label {
+                            color: "#e2e8f0"
+                            font.pixelSize: 12
+                            text: "Random Ambush Window: " + hydrationController.randomMin + "–" + hydrationController.randomMax + " min"
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+                            Label { color: "#94a3b8"; font.pixelSize: 11; text: "Min" }
+                            EmeraldSlider {
+                                Layout.fillWidth: true
+                                from: 5
+                                to: 120
+                                stepSize: 5
+                                value: hydrationController.randomMin
+                                onMoved: hydrationController.randomMin = Math.round(value)
+                            }
+                            Label { color: "#94a3b8"; font.pixelSize: 11; text: "Max" }
+                            EmeraldSlider {
+                                Layout.fillWidth: true
+                                from: 10
+                                to: 180
+                                stepSize: 5
+                                value: hydrationController.randomMax
+                                onMoved: hydrationController.randomMax = Math.round(value)
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Label {
+                            Layout.preferredWidth: 165
+                            color: "#e2e8f0"
+                            font.pixelSize: 12
+                            text: "Quiet Hours (HH:mm)"
+                        }
+                        TextField {
+                            Layout.fillWidth: true
+                            placeholderText: "04:30"
+                            text: hydrationController.quietStart
+                            onEditingFinished: hydrationController.setQuietStart(text)
+                        }
+                        Label { color: "#94a3b8"; text: "to" }
+                        TextField {
+                            Layout.fillWidth: true
+                            placeholderText: "06:00"
+                            text: hydrationController.quietEnd
+                            onEditingFinished: hydrationController.setQuietEnd(text)
+                        }
+                    }
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // Hydration Tab: Quotes, Audio & Test Actions
+            // -----------------------------------------------------------------
+            Rectangle {
+                visible: root.activeSettingsTab === 3
+                Layout.fillWidth: true
+                Layout.preferredHeight: hydrationNotifCol.implicitHeight + 28
+                radius: 12
+                color: Qt.rgba(1, 1, 1, 0.04)
+                border.width: 1
+                border.color: Qt.rgba(0.0, 0.90, 0.64, 0.16)
+
+                ColumnLayout {
+                    id: hydrationNotifCol
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 10
+
+                    Label {
+                        color: "#00e5a3"
+                        font.pixelSize: 12
+                        font.weight: Font.Bold
+                        text: "Notifications, Quotes & Audio"
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Label {
+                            Layout.preferredWidth: 165
+                            color: "#e2e8f0"
+                            font.pixelSize: 12
+                            text: "Quote Style"
+                        }
+                        ComboBox {
+                            id: quoteStyleCombo
+                            Layout.fillWidth: true
+                            model: ["Unhinged", "Polite", "Mixed", "Custom"]
+                            currentIndex: Math.max(0, model.indexOf(hydrationController.quoteStyle))
+                            onActivated: hydrationController.quoteStyle = currentText
+                        }
+                    }
+
+                    RowLayout {
+                        visible: hydrationController.quoteStyle === "Custom"
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Label {
+                            Layout.preferredWidth: 165
+                            color: "#94a3b8"
+                            font.pixelSize: 12
+                            text: "Custom Quote"
+                        }
+                        TextField {
+                            Layout.fillWidth: true
+                            text: hydrationController.customQuote
+                            onEditingFinished: hydrationController.customQuote = text
                         }
                     }
 
                     EmeraldSwitch {
                         Layout.fillWidth: true
-                        text: "Hydration Reminders (90m daytime, 07:00–20:00)"
-                        checked: hydrationController.remindersEnabled
-                        onToggled: hydrationController.remindersEnabled = checked
+                        text: "Play Alert Drop Sound (drop.wav)"
+                        checked: hydrationController.playSound
+                        onToggled: hydrationController.playSound = checked
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Button {
+                            text: "Test Reminder"
+                            onClicked: hydrationController.sendTestReminder()
+                        }
+                        Button {
+                            text: "Snooze 15m"
+                            onClicked: hydrationController.snooze(15, "15m")
+                        }
+                        Button {
+                            text: "Rest of Day"
+                            onClicked: hydrationController.snoozeRestOfDay()
+                        }
+                        Item { Layout.fillWidth: true }
+                        Button {
+                            text: "Reset Today"
+                            onClicked: hydrationController.resetToday()
+                        }
                     }
                 }
             }
