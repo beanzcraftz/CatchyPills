@@ -103,14 +103,22 @@ Window {
         onAccepted: worklogDbField.text = configManager.urlToLocalPath(selectedFile)
     }
 
-    ScrollView {
+    ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 18
-        contentWidth: availableWidth
+        spacing: 0
 
-        ColumnLayout {
-            width: parent.width
-            spacing: 16
+        ScrollView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentWidth: availableWidth
+            leftPadding: 18
+            rightPadding: 18
+            topPadding: 18
+            bottomPadding: 14
+
+            ColumnLayout {
+                width: parent.width
+                spacing: 16
 
             RowLayout {
                 Layout.fillWidth: true
@@ -238,12 +246,23 @@ Window {
             // Dashboard Tabs Visibility
             // -----------------------------------------------------------------
             GroupBox {
+                id: tabsGroup
                 title: "Dashboard Tabs"
                 Layout.fillWidth: true
 
+                background: Rectangle {
+                    y: tabsGroup.topPadding - tabsGroup.bottomPadding
+                    width: tabsGroup.width
+                    height: tabsGroup.height - tabsGroup.topPadding + tabsGroup.bottomPadding
+                    radius: 12
+                    color: Qt.rgba(1, 1, 1, 0.04)
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, 0.10)
+                }
+
                 ColumnLayout {
                     anchors.fill: parent
-                    spacing: 6
+                    spacing: 8
 
                     Label {
                         Layout.fillWidth: true
@@ -253,53 +272,60 @@ Window {
                         text: "Choose which tabs appear in the expanded Dynamic Island."
                     }
 
-                    Switch {
+                    GridLayout {
                         Layout.fillWidth: true
-                        text: "Media (Spotify & MPRIS2)"
-                        checked: configManager.enableMedia
-                        onToggled: configManager.enableMedia = checked
-                    }
+                        columns: 2
+                        columnSpacing: 16
+                        rowSpacing: 4
 
-                    Switch {
-                        Layout.fillWidth: true
-                        text: "Search (Files & Web)"
-                        checked: configManager.enableSearch
-                        onToggled: configManager.enableSearch = checked
-                    }
+                        Switch {
+                            Layout.fillWidth: true
+                            text: "Media"
+                            checked: configManager.enableMedia
+                            onToggled: configManager.enableMedia = checked
+                        }
 
-                    Switch {
-                        Layout.fillWidth: true
-                        text: "Notes (Quick To-Do)"
-                        checked: configManager.enableNotes
-                        onToggled: configManager.enableNotes = checked
-                    }
+                        Switch {
+                            Layout.fillWidth: true
+                            text: "Search"
+                            checked: configManager.enableSearch
+                            onToggled: configManager.enableSearch = checked
+                        }
 
-                    Switch {
-                        Layout.fillWidth: true
-                        text: "ITSM (ServiceNow Prompt Generator)"
-                        checked: configManager.enableITSM
-                        onToggled: configManager.enableITSM = checked
-                    }
+                        Switch {
+                            Layout.fillWidth: true
+                            text: "Notes"
+                            checked: configManager.enableNotes
+                            onToggled: configManager.enableNotes = checked
+                        }
 
-                    Switch {
-                        Layout.fillWidth: true
-                        text: "Capture (OmniShot & Recording)"
-                        checked: configManager.enableCapture
-                        onToggled: configManager.enableCapture = checked
-                    }
+                        Switch {
+                            Layout.fillWidth: true
+                            text: "ITSM"
+                            checked: configManager.enableITSM
+                            onToggled: configManager.enableITSM = checked
+                        }
 
-                    Switch {
-                        Layout.fillWidth: true
-                        text: "IoT (Home Assistant & Devices)"
-                        checked: configManager.enableIoT
-                        onToggled: configManager.enableIoT = checked
-                    }
+                        Switch {
+                            Layout.fillWidth: true
+                            text: "Capture"
+                            checked: configManager.enableCapture
+                            onToggled: configManager.enableCapture = checked
+                        }
 
-                    Switch {
-                        Layout.fillWidth: true
-                        text: "Cameras (Acreage Live Feeds)"
-                        checked: configManager.enableCameras
-                        onToggled: configManager.enableCameras = checked
+                        Switch {
+                            Layout.fillWidth: true
+                            text: "IoT"
+                            checked: configManager.enableIoT
+                            onToggled: configManager.enableIoT = checked
+                        }
+
+                        Switch {
+                            Layout.fillWidth: true
+                            text: "Cameras"
+                            checked: configManager.enableCameras
+                            onToggled: configManager.enableCameras = checked
+                        }
                     }
                 }
             }
@@ -907,38 +933,100 @@ Window {
                         }
                     }
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
+                }
+            }
+        }
+        }
 
-                        Label {
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            color: root.envFeedbackText.startsWith("Failed") ? "#f59e0b" : "#00e5a3"
-                            font.pixelSize: 11
-                            text: root.envFeedbackText
-                        }
+        // Sticky bottom action bar — always accessible without scrolling
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 54
+            color: "#171726"
 
-                        Button {
-                            text: "Reload .env"
-                            onClicked: {
-                                configManager.reloadEnv()
-                                root.syncEnvFields()
-                                root.envFeedbackText = "Reloaded from .env"
-                                envFeedbackReset.restart()
-                            }
-                        }
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 1
+                color: Qt.rgba(0.0, 0.90, 0.64, 0.18)
+            }
 
-                        Button {
-                            text: "Open .env"
-                            onClicked: appController.openEnvFile()
-                        }
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 18
+                anchors.rightMargin: 18
+                spacing: 8
 
-                        Button {
-                            text: "Save & Apply"
-                            highlighted: true
-                            onClicked: root.saveEnvFields()
-                        }
+                Label {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    color: root.envFeedbackText.startsWith("Failed") ? "#f59e0b" : "#00e5a3"
+                    font.pixelSize: 11
+                    text: root.envFeedbackText
+                }
+
+                Button {
+                    text: "Reload .env"
+                    onClicked: {
+                        configManager.reloadEnv()
+                        root.syncEnvFields()
+                        root.envFeedbackText = "Reloaded from .env"
+                        envFeedbackReset.restart()
+                    }
+                    background: Rectangle {
+                        radius: 8
+                        color: parent.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.16)
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: "#e2e8f0"
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+
+                Button {
+                    text: "Open .env"
+                    onClicked: appController.openEnvFile()
+                    background: Rectangle {
+                        radius: 8
+                        color: parent.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.16)
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: "#e2e8f0"
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+
+                Button {
+                    text: "Save & Apply"
+                    onClicked: root.saveEnvFields()
+                    background: Rectangle {
+                        radius: 8
+                        color: parent.hovered
+                               ? Qt.rgba(0.0, 0.90, 0.64, 0.28)
+                               : Qt.rgba(0.0, 0.90, 0.64, 0.18)
+                        border.width: 1
+                        border.color: "#00e5a3"
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: "#00e5a3"
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
                     }
                 }
             }
