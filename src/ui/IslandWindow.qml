@@ -356,7 +356,7 @@ Window {
                 id: collapsedHud
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
-                visible: pillContainer.height < 120
+                visible: pillContainer.height < 160
                 opacity: pillContainer.state === "collapsed" ? 1.0 : 0.0
                 recordingActive: captureCoordinator.recording
                 daemonOnline: appController.daemonOnline
@@ -427,7 +427,7 @@ Window {
             ExpandedDashboard {
                 id: dashboard
                 anchors.fill: parent
-                visible: pillContainer.height >= 120
+                visible: pillContainer.height >= 160
                 opacity: pillContainer.state === "expanded" ? 1.0 : 0.0
                 onCollapseRequested: collapseDelay.restart()
                 onCollapseImmediatelyRequested: {

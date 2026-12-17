@@ -21,6 +21,10 @@ Item {
     readonly property var cpuSamples: hasSysMon ? sysMonController.cpuHistory : []
     readonly property bool hasMedia: typeof mprisController !== "undefined" && mprisController !== null
     readonly property bool hasHa: typeof haClient !== "undefined" && haClient !== null
+    readonly property bool hasHydration: typeof hydrationController !== "undefined" && hydrationController !== null
+                                         && typeof configManager !== "undefined" && configManager !== null
+                                         && configManager.enableHydration
+    readonly property bool hydrationOverdue: hasHydration && hydrationController.reminderOverdue
     readonly property bool haConnected: hasHa ? haClient.haConnected : true
     readonly property bool showNowPlaying: hasMedia && mprisController.hasPlayer && mprisController.title !== ""
     readonly property bool isPlaying: hasMedia && mprisController.playing
@@ -449,6 +453,82 @@ Item {
                     elide: Text.ElideRight
                     width: Math.min(implicitWidth, 236)
                     text: root.nowPlayingText
+                }
+            }
+        }
+
+        // Compact Hydration Progress Row (between song and clock)
+        Item {
+            id: hydrationCluster
+            visible: root.hasHydration && !root.alarmActive && !root.recordingActive
+            anchors.horizontalCenter: parent.horizontalCenter
+            implicitWidth: hydrationRow.implicitWidth
+            implicitHeight: 16
+
+            HoverHandler { id: hydrationPillHover }
+            ToolTip.visible: hydrationPillHover.hovered && !root.repositioning && root.hasHydration
+            ToolTip.delay: 250
+            ToolTip.text: root.hasHydration
+                          ? ("Hydration: " + hydrationController.currentMl + " / " + hydrationController.targetMl + " ml"
+                             + (root.hydrationOverdue ? " (Reminder overdue)" : ""))
+                          : ""
+
+            Row {
+                id: hydrationRow
+                anchors.centerIn: parent
+                spacing: 6
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 14
+                    height: 14
+                    radius: 4
+                    color: root.hydrationOverdue
+                           ? Qt.rgba(0.96, 0.62, 0.04, 0.18)
+                           : Qt.rgba(0.0, 0.90, 0.64, 0.16)
+                    border.width: 1
+                    border.color: root.hydrationOverdue
+                                  ? "#f59e0b"
+                                  : Qt.rgba(0.0, 0.90, 0.64, 0.45)
+
+                    // Styled geometric water-drop indicator
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 6
+                        height: 6
+                        radius: 3
+                        color: root.hydrationOverdue ? "#f59e0b" : "#00e5a3"
+                    }
+                }
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 84
+                    height: 4
+                    radius: 2
+                    color: Qt.rgba(1, 1, 1, 0.10)
+
+                    Rectangle {
+                        width: root.hasHydration
+                               ? Math.max(0, Math.min(parent.width, parent.width * hydrationController.progress))
+                               : 0
+                        height: parent.height
+                        radius: 2
+                        color: root.hydrationOverdue ? "#f59e0b" : "#00e5a3"
+                        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    }
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: root.hydrationOverdue ? "#f59e0b" : "#cbd5e1"
+                    font.pixelSize: 10
+                    font.weight: Font.DemiBold
+                    text: root.hasHydration
+                          ? ((hydrationController.currentMl / 1000.0).toFixed(1)
+                             + " / "
+                             + (hydrationController.targetMl / 1000.0).toFixed(1) + " L")
+                          : "0.0 / 2.0 L"
                 }
             }
         }
